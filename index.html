@@ -1,0 +1,3429 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Christmas Wonderland – Giáng Sinh An Lành, Năm Mới Hạnh Phúc</title>
+
+  <!-- Google Fonts: Playfair Display, Be Vietnam Pro, Dancing Script -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Dancing+Script:wght@600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js, GSAP, Lucide Icons (Tone.js sẽ được tải động sau tương tác đầu tiên để tránh lỗi Autoplay AudioContext) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --bg-midnight: #071426;
+      --dark-green: #0B3D2E;
+      --christmas-red: #C62828;
+      --gold: #FFD700;
+      --snow-white: #FFFFFF;
+      --warm-light: #FFE9A8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #0d2240 0%, #071426 65%, #040b16 100%);
+      color: var(--snow-white);
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    .font-display {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    .font-script {
+      font-family: 'Dancing Script', cursive;
+    }
+
+    /* Fullscreen layers */
+    #ambient-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    #tree-stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #tree-stage:active {
+      cursor: grabbing;
+    }
+
+    #tree-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Dim overlay for Grand Finale Stage 1 */
+    #finale-dimmer {
+      position: fixed;
+      inset: 0;
+      background: #020812;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* Glassmorphism utility */
+    .glass-pill {
+      background: rgba(8, 23, 44, 0.62);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 233, 168, 0.22);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    /* 3D Flip Card Modal */
+    .flip-perspective {
+      perspective: 1400px;
+    }
+
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .flip-card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flip-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .flip-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Subtle sparkle animation inside card modal */
+    @keyframes floatSparkle {
+      0%, 100% { transform: translateY(0) scale(0.9); opacity: 0.35; }
+      50% { transform: translateY(-10px) scale(1.2); opacity: 0.95; }
+    }
+
+    .card-sparkle {
+      animation: floatSparkle 3.2s ease-in-out infinite;
+    }
+
+    /* Prominent CTA styling for "Gửi lời chúc" button */
+    @keyframes wishBtnGlow {
+      0%, 100% {
+        box-shadow: 0 0 16px rgba(251, 191, 36, 0.55), 0 0 32px rgba(245, 158, 11, 0.28);
+        transform: translateY(0) scale(1);
+      }
+      50% {
+        box-shadow: 0 0 24px rgba(253, 224, 71, 0.9), 0 0 44px rgba(245, 158, 11, 0.5);
+        transform: translateY(-1px) scale(1.03);
+      }
+    }
+
+    @keyframes wishBtnShine {
+      0% { transform: translateX(-140%) skewX(-20deg); }
+      45%, 100% { transform: translateX(260%) skewX(-20deg); }
+    }
+
+    .wish-cta-btn {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #fde047 0%, #fbbf24 50%, #f59e0b 100%);
+      color: #071426;
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+      animation: wishBtnGlow 2.6s ease-in-out infinite;
+    }
+
+    .wish-cta-btn::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+      animation: wishBtnShine 3.6s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .flip-card-inner { transition: none; }
+      .card-sparkle { animation: none; }
+      .wish-cta-btn { animation: none; }
+      .wish-cta-btn::after { animation: none; display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Background 2D Canvas: Stars, Snowfall & Warm Dust -->
+  <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+
+  <!-- Main 3D Stage -->
+  <main id="tree-stage" aria-label="Cây Thông Noel 3D Tương Tác">
+    <canvas id="tree-canvas"></canvas>
+
+    <!-- WebGL Fallback -->
+    <div id="webgl-fallback" class="hidden fixed inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-[#071426]/95">
+      <div class="max-w-md rounded-3xl glass-pill p-8">
+        <div class="text-5xl mb-4">🎄</div>
+        <h2 class="font-display text-2xl text-amber-200 mb-2">Trình duyệt chưa hỗ trợ WebGL</h2>
+        <p class="text-sm text-blue-100/80 leading-relaxed">
+          Hãy thử mở trang bằng trình duyệt hiện đại (Chrome, Safari, Edge, Firefox) có bật tăng tốc phần cứng để chiêm ngưỡng cây thông Noel 3D.
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Grand Finale Dimming Layer -->
+  <div id="finale-dimmer" aria-hidden="true"></div>
+
+  <!-- =========================================================
+       TOP HUD: Mission Progress (Left) & Send Wish Button (Right)
+       ========================================================= -->
+  <div class="fixed top-4 left-4 right-4 z-20 flex items-start justify-between gap-3 pointer-events-none">
+    <!-- Left: Compact Mission Progress Pill -->
+    <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+      <div id="mission-status-pill" class="glass-pill rounded-full px-3.5 py-2 flex items-center gap-2.5 text-xs sm:text-sm">
+        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-300/15 text-amber-300">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+        </span>
+        <div class="flex items-center gap-2">
+          <span id="mission-progress-count" class="font-semibold text-amber-200">0/2</span>
+          <span id="mission-progress-label" class="hidden sm:inline text-blue-100/80">Khám phá hộp quà &amp; người tuyết</span>
+        </div>
+        <div class="flex items-center gap-1 ml-1">
+          <span id="dot-mission-gift" title="Mở hộp quà" class="w-2.5 h-2.5 rounded-full bg-white/25 transition-all duration-300"></span>
+          <span id="dot-mission-snowman" title="Chào người tuyết" class="w-2.5 h-2.5 rounded-full bg-white/25 transition-all duration-300"></span>
+        </div>
+      </div>
+
+      <!-- Replay Finale Button (visible only after 2/2 unlocked) -->
+      <button id="replay-finale-btn" type="button"
+        class="hidden glass-pill hover:bg-amber-300/20 text-amber-200 rounded-full px-3.5 py-2 text-xs font-medium items-center gap-1.5 transition cursor-pointer">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        <span>Xem lại</span>
+      </button>
+
+      <!-- Reload Cards Button (visible only after 2/2 unlocked) -->
+      <button id="reload-cards-btn" type="button"
+        class="hidden glass-pill hover:bg-blue-300/20 text-blue-200 rounded-full px-3.5 py-2 text-xs font-medium items-center gap-1.5 transition cursor-pointer"
+        title="Tải lại dữ liệu lời chúc">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+        <span>Tải lại thiệp</span>
+      </button>
+    </div>
+
+    <!-- Right: Send Wish Button -->
+    <div class="pointer-events-auto">
+      <button id="open-send-wish-btn" type="button"
+        class="wish-cta-btn hover:brightness-110 active:scale-95 rounded-full px-4 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer">
+        <span class="relative flex h-2.5 w-2.5 shrink-0">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-600 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-600"></span>
+        </span>
+        <i data-lucide="mail-plus" class="w-4 h-4 text-[#071426] stroke-[2.4]"></i>
+        <span>Gửi lời chúc</span>
+        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-red-700"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FLOATING INTERACTIVE TOOLTIP (Hover on Gift / Snowman / Card)
+       ========================================================= -->
+  <div id="hover-tooltip"
+    class="fixed z-30 pointer-events-none hidden px-4 py-2 rounded-2xl glass-pill border-amber-300/40 text-xs sm:text-sm text-amber-100 shadow-2xl max-w-[260px] text-center transition-opacity duration-200">
+  </div>
+
+  <!-- Bottom Subtle Hint -->
+  <div id="bottom-hint" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-10 pointer-events-none px-4 w-full max-w-md text-center">
+    <div class="inline-flex items-center gap-2 glass-pill rounded-full px-4 py-1.5 text-[11px] sm:text-xs text-blue-100/75">
+      <i data-lucide="hand" class="w-3.5 h-3.5 text-amber-300/90 shrink-0"></i>
+      <span id="bottom-hint-text">Xoay 360° • Chạm vào hộp quà &amp; người tuyết để thắp sáng cây thông</span>
+    </div>
+  </div>
+
+  <!-- Toast Message -->
+  <div id="toast-box"
+    class="fixed bottom-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-300">
+    <div id="toast-text" class="glass-pill border-amber-300/40 rounded-full px-5 py-2.5 text-xs sm:text-sm text-amber-100 shadow-2xl whitespace-nowrap">
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: NHIỆM VỤ (HỘP QUÀ & NGƯỜI TUYẾT)
+       ========================================================= -->
+  <div id="mission-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-md">
+    <div class="relative w-full max-w-md rounded-3xl bg-[#0b1c36]/95 border border-amber-300/35 shadow-2xl p-6 sm:p-7 text-center text-white">
+      <button id="close-mission-modal-btn" type="button" aria-label="Đóng thông điệp nhiệm vụ"
+        class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition cursor-pointer">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+
+      <div id="mission-modal-icon" class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-amber-300/15 border border-amber-300/35 flex items-center justify-center text-3xl shadow-inner">
+        🎁
+      </div>
+
+      <p id="mission-modal-tag" class="text-[11px] uppercase tracking-[0.2em] text-amber-300/90 font-semibold mb-1">
+        Nhiệm vụ 01
+      </p>
+      <h2 id="mission-modal-title" class="font-display text-2xl text-amber-100 mb-4">
+        Mở Hộp Quà
+      </h2>
+
+      <div class="rounded-2xl bg-white/5 border border-white/10 p-4 sm:p-5 mb-6">
+        <p id="mission-modal-body" class="text-sm sm:text-base text-blue-50/90 leading-relaxed whitespace-pre-line"></p>
+      </div>
+
+      <button id="mission-complete-btn" type="button"
+        class="w-full py-3 px-6 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#071426] font-semibold text-sm sm:text-base shadow-lg hover:brightness-110 active:scale-[0.98] transition cursor-pointer">
+        Hoàn thành
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: THIỆP CHÚC MỪNG LẬT 3D (GREETING CARD)
+       ========================================================= -->
+  <div id="card-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+    <div class="relative w-full max-w-md flip-perspective">
+      <button id="close-card-modal-btn" type="button" aria-label="Đóng thiệp chúc mừng"
+        class="absolute -top-12 right-0 w-10 h-10 rounded-full glass-pill hover:bg-white/20 flex items-center justify-center text-white transition cursor-pointer z-10">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div id="flip-card-inner" class="flip-card-inner min-h-[380px]">
+        <!-- Front Face (briefly seen during 3D flip open) -->
+        <div id="card-front-face"
+          class="flip-face absolute inset-0 rounded-3xl border-2 border-amber-300/50 bg-[#b82025] shadow-2xl flex flex-col items-center justify-center p-6 text-center">
+          <div class="w-40 h-40 rounded-full bg-white flex items-center justify-center border-4 border-emerald-700/70 shadow-lg mb-4">
+            <span class="text-6xl">🎄</span>
+          </div>
+          <p class="font-script text-3xl text-white">Merry Christmas</p>
+        </div>
+
+        <!-- Back Face (Full Wish Content) -->
+        <div id="card-back-face"
+          class="flip-face flip-back relative rounded-3xl border border-amber-300/45 bg-gradient-to-b from-[#0e2240] via-[#09182e] to-[#071224] shadow-2xl p-6 sm:p-8 text-center overflow-hidden">
+          <!-- Decorative sparkles inside modal -->
+          <span class="card-sparkle absolute top-5 left-6 text-amber-300/80 text-sm pointer-events-none">✦</span>
+          <span class="card-sparkle absolute top-10 right-8 text-amber-200/70 text-xs pointer-events-none" style="animation-delay:0.8s">❄</span>
+          <span class="card-sparkle absolute bottom-16 left-8 text-amber-200/60 text-xs pointer-events-none" style="animation-delay:1.5s">❄</span>
+          <span class="card-sparkle absolute bottom-20 right-6 text-amber-300/80 text-sm pointer-events-none" style="animation-delay:2.1s">✦</span>
+
+          <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-300/15 border border-amber-300/35 text-2xl mb-3">
+            🎄
+          </div>
+          <p id="card-modal-subtitle" class="text-[11px] uppercase tracking-[0.22em] text-amber-300/85 font-medium">
+            Lời Chúc Giáng Sinh
+          </p>
+          <h3 id="card-modal-title" class="font-display text-2xl sm:text-3xl text-amber-100 mt-1 mb-5">
+            Merry Christmas
+          </h3>
+
+          <div class="rounded-2xl bg-white/5 border border-amber-200/15 p-5 mb-6">
+            <p id="card-modal-message" class="text-sm sm:text-base text-blue-50/90 leading-relaxed whitespace-pre-line"></p>
+          </div>
+
+          <div class="flex items-center justify-center">
+            <button id="close-card-secondary-btn" type="button"
+              class="w-full py-2.5 px-6 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium transition cursor-pointer">
+              Đóng
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: GỬI LỜI CHÚC GIÁNG SINH
+       (Chỉ có Người nhận gợi ý Chánh Tâm, không có Người gửi & không có gợi ý nhanh)
+       ========================================================= -->
+  <div id="send-wish-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+    <div class="relative w-full max-w-lg rounded-3xl bg-[#0b1c36]/95 border border-amber-300/30 shadow-2xl p-6 sm:p-7 text-white max-h-[90vh] overflow-y-auto">
+      <button id="close-send-wish-btn" type="button" aria-label="Đóng hộp thoại gửi lời chúc"
+        class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition cursor-pointer">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+
+      <div class="mb-5 pr-8">
+        <h2 class="font-display text-2xl text-amber-200">Gửi Lời Chúc Giáng Sinh</h2>
+        <p class="text-xs sm:text-sm text-blue-100/75 mt-1">Viết lời chúc ấm áp để thả thiệp rơi trên bầu trời đêm.</p>
+      </div>
+
+      <form id="send-wish-form" class="space-y-4">
+        <!-- Chỉ giữ lại trường Người nhận với gợi ý Chánh Tâm -->
+        <div>
+          <label for="wish-recipient" class="block text-xs uppercase tracking-wider text-amber-200/85 mb-1.5">
+            Người nhận
+          </label>
+          <input id="wish-recipient" type="text" maxlength="60" placeholder="Chánh Tâm"
+            class="w-full rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-white/45 focus:outline-none focus:border-amber-300/70" />
+        </div>
+
+        <!-- Nội dung lời chúc -->
+        <div>
+          <label for="wish-message" class="block text-xs uppercase tracking-wider text-amber-200/85 mb-1.5">
+            Lời chúc của bạn
+          </label>
+          <textarea id="wish-message" rows="4" maxlength="320" required
+            placeholder="Nhập lời chúc Giáng Sinh &amp; Năm mới thật ấm áp..."
+            class="w-full rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-white/45 focus:outline-none focus:border-amber-300/70 resize-none"></textarea>
+        </div>
+
+        <!-- Chọn màu thiệp -->
+        <div>
+          <span class="block text-xs uppercase tracking-wider text-amber-200/85 mb-2">Màu thiệp</span>
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" data-wish-theme="red"
+              class="ring-2 ring-amber-300 py-2 px-2 rounded-xl bg-[#b82025] text-white text-xs font-medium transition cursor-pointer">
+              Đỏ Noel
+            </button>
+            <button type="button" data-wish-theme="green"
+              class="py-2 px-2 rounded-xl bg-[#115e46] text-white text-xs font-medium transition cursor-pointer">
+              Xanh Thông
+            </button>
+            <button type="button" data-wish-theme="gold"
+              class="py-2 px-2 rounded-xl bg-[#b88928] text-white text-xs font-medium transition cursor-pointer">
+              Vàng Kim
+            </button>
+            <button type="button" data-wish-theme="white"
+              class="py-2 px-2 rounded-xl bg-[#eef4fb] text-[#12263f] text-xs font-medium transition cursor-pointer">
+              Tuyết Trắng
+            </button>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+          <button id="copy-custom-wish-btn" type="button"
+            class="sm:w-1/3 py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition cursor-pointer">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            <span>Sao chép</span>
+          </button>
+          <button id="submit-wish-btn" type="submit"
+            class="sm:flex-1 py-2.5 px-5 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#071426] font-semibold text-xs sm:text-sm shadow-lg hover:brightness-110 transition flex items-center justify-center gap-2 cursor-pointer">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span id="submit-wish-btn-label">Thả thiệp lên bầu trời</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Danh sách lời chúc đã gửi -->
+      <div id="sent-wishes-section" class="hidden mt-6 pt-5 border-t border-white/10">
+        <h3 class="text-xs uppercase tracking-wider text-amber-200/80 mb-3">Lời chúc bạn đã gửi</h3>
+        <div id="sent-wishes-list" class="space-y-2 max-h-40 overflow-y-auto pr-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MAIN APPLICATION SCRIPT
+       ========================================================= -->
+  <script>
+    (() => {
+      'use strict';
+
+      const IS_MOBILE = window.innerWidth < 768;
+      const PREFERS_REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // =========================================================
+      // HELPER: TOAST NOTIFICATION
+      // =========================================================
+      let toastTimer = null;
+      const showToast = (message) => {
+        const box = document.getElementById('toast-box');
+        const textEl = document.getElementById('toast-text');
+        if (!box || !textEl) return;
+
+        textEl.textContent = message;
+        box.classList.remove('opacity-0', 'translate-y-2');
+        box.classList.add('opacity-100', 'translate-y-0');
+
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          box.classList.remove('opacity-100', 'translate-y-0');
+          box.classList.add('opacity-0', 'translate-y-2');
+        }, 3200);
+      };
+
+      // =========================================================
+      // MODULE: STORAGE (localStorage persistence for 2 missions)
+      // =========================================================
+      const StorageModule = (() => {
+        const STORAGE_KEY = 'cw_missions_state_v2';
+        const defaultState = {
+          gift: false,
+          snowman: false,
+          unlocked: false
+        };
+
+        const load = () => {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return { ...defaultState };
+            const parsed = JSON.parse(raw);
+            const gift = Boolean(parsed && parsed.gift);
+            const snowman = Boolean(parsed && parsed.snowman);
+            const unlocked = Boolean(parsed && parsed.unlocked) || (gift && snowman);
+            return { gift, snowman, unlocked };
+          } catch (_) {
+            return { ...defaultState };
+          }
+        };
+
+        const save = (nextState) => {
+          try {
+            const clean = {
+              gift: Boolean(nextState && nextState.gift),
+              snowman: Boolean(nextState && nextState.snowman),
+              unlocked: Boolean(nextState && nextState.unlocked)
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+          } catch (_) {}
+        };
+
+        return { load, save };
+      })();
+
+      // =========================================================
+      // MODULE: AUDIO (Tone.js + Web Audio API Fallback)
+      // =========================================================
+      const AudioModule = (() => {
+        let initialized = false;
+        let hasUserGesture = false;
+        let toneLoadPromise = null;
+        let bellSynth = null;
+        let musicSynth = null;
+        let padSynth = null;
+        let finaleLoop = null;
+        let isPlayingFinale = false;
+        let useFallback = false; // true = dùng Web Audio API thuần thay Tone.js
+
+        // Bản phối Giáng Sinh đầy đủ & dài hơn: "We Wish You a Merry Christmas" + "Jingle Bells" (8 ô nhịp)
+        const melodyNotes = [
+          // --- Phần 1: We Wish You a Merry Christmas (Ô nhịp 0 -> 3) ---
+          { note: 'D4', time: '0:0:0', dur: '8n', chord: ['G3', 'B3', 'D4'] },
+          { note: 'G4', time: '0:0:2', dur: '8n' },
+          { note: 'G4', time: '0:1:0', dur: '16n' },
+          { note: 'A4', time: '0:1:1', dur: '16n' },
+          { note: 'G4', time: '0:1:2', dur: '16n' },
+          { note: 'F#4', time: '0:1:3', dur: '16n' },
+          { note: 'E4', time: '0:2:0', dur: '8n', chord: ['C3', 'E3', 'G3'] },
+          { note: 'E4', time: '0:2:2', dur: '8n' },
+          { note: 'E4', time: '0:3:0', dur: '8n' },
+          { note: 'A4', time: '0:3:2', dur: '8n', chord: ['A3', 'C#4', 'E4'] },
+
+          { note: 'A4', time: '1:0:0', dur: '16n' },
+          { note: 'B4', time: '1:0:1', dur: '16n' },
+          { note: 'A4', time: '1:0:2', dur: '16n' },
+          { note: 'G4', time: '1:0:3', dur: '16n' },
+          { note: 'F#4', time: '1:1:0', dur: '8n', chord: ['D3', 'F#3', 'A3'] },
+          { note: 'D4', time: '1:1:2', dur: '8n' },
+          { note: 'D4', time: '1:2:0', dur: '8n' },
+          { note: 'B4', time: '1:2:2', dur: '8n', chord: ['G3', 'B3', 'D4'] },
+
+          { note: 'B4', time: '1:3:0', dur: '16n' },
+          { note: 'C5', time: '1:3:1', dur: '16n' },
+          { note: 'B4', time: '1:3:2', dur: '16n' },
+          { note: 'A4', time: '1:3:3', dur: '16n' },
+          { note: 'G4', time: '2:0:0', dur: '8n', chord: ['E3', 'G3', 'B3'] },
+          { note: 'E4', time: '2:0:2', dur: '8n' },
+          { note: 'D4', time: '2:1:0', dur: '16n' },
+          { note: 'D4', time: '2:1:2', dur: '16n' },
+
+          { note: 'E4', time: '2:2:0', dur: '8n', chord: ['C3', 'E3', 'G3'] },
+          { note: 'A4', time: '2:2:2', dur: '8n', chord: ['D3', 'F#3', 'A3'] },
+          { note: 'F#4', time: '2:3:0', dur: '8n' },
+          { note: 'G4', time: '2:3:2', dur: '4n', chord: ['G3', 'B3', 'D4'] },
+
+          // --- Phần 2: Đoạn chuyển "Good tidings we bring..." (Ô nhịp 3 -> 4) ---
+          { note: 'D4', time: '3:0:2', dur: '8n', chord: ['G3', 'B3', 'D4'] },
+          { note: 'G4', time: '3:1:0', dur: '8n' },
+          { note: 'G4', time: '3:1:2', dur: '8n' },
+          { note: 'G4', time: '3:2:0', dur: '8n' },
+          { note: 'F#4', time: '3:2:2', dur: '4n', chord: ['D3', 'F#3', 'A3'] },
+          { note: 'F#4', time: '3:3:2', dur: '8n' },
+
+          { note: 'G4', time: '4:0:0', dur: '8n', chord: ['E3', 'G3', 'B3'] },
+          { note: 'F#4', time: '4:0:2', dur: '8n' },
+          { note: 'E4', time: '4:1:0', dur: '8n' },
+          { note: 'D4', time: '4:1:2', dur: '4n', chord: ['D3', 'F#3', 'A3'] },
+          { note: 'A4', time: '4:2:2', dur: '8n' },
+          { note: 'B4', time: '4:3:0', dur: '8n', chord: ['G3', 'B3', 'D4'] },
+          { note: 'A4', time: '4:3:2', dur: '8n' },
+
+          { note: 'G4', time: '5:0:0', dur: '8n', chord: ['C3', 'E3', 'G3'] },
+          { note: 'D5', time: '5:0:2', dur: '8n' },
+          { note: 'D4', time: '5:1:0', dur: '8n' },
+          { note: 'D4', time: '5:1:2', dur: '16n' },
+          { note: 'D4', time: '5:1:3', dur: '16n' },
+          { note: 'E4', time: '5:2:0', dur: '8n', chord: ['C3', 'E3', 'G3'] },
+          { note: 'A4', time: '5:2:2', dur: '8n', chord: ['D3', 'F#3', 'A3'] },
+          { note: 'F#4', time: '5:3:0', dur: '8n' },
+          { note: 'G4', time: '5:3:2', dur: '4n', chord: ['G3', 'B3', 'D4'] },
+
+          // --- Phần 3: Jingle Bells rộn ràng (Ô nhịp 6 -> 9) ---
+          { note: 'B4', time: '6:0:2', dur: '8n', chord: ['G3', 'B3', 'D4'] },
+          { note: 'B4', time: '6:1:0', dur: '8n' },
+          { note: 'B4', time: '6:1:2', dur: '4n' },
+          { note: 'B4', time: '6:2:2', dur: '8n', chord: ['G3', 'B3', 'D4'] },
+          { note: 'B4', time: '6:3:0', dur: '8n' },
+          { note: 'B4', time: '6:3:2', dur: '4n' },
+
+          { note: 'B4', time: '7:0:2', dur: '8n', chord: ['G3', 'B3', 'D4'] },
+          { note: 'D5', time: '7:1:0', dur: '8n' },
+          { note: 'G4', time: '7:1:2', dur: '8n' },
+          { note: 'A4', time: '7:2:0', dur: '8n' },
+          { note: 'B4', time: '7:2:2', dur: '2n', chord: ['G3', 'B3', 'D4'] },
+
+          { note: 'C5', time: '8:0:2', dur: '8n', chord: ['C3', 'E3', 'G3'] },
+          { note: 'C5', time: '8:1:0', dur: '8n' },
+          { note: 'C5', time: '8:1:2', dur: '8n' },
+          { note: 'C5', time: '8:2:0', dur: '8n' },
+          { note: 'C5', time: '8:2:2', dur: '8n', chord: ['G3', 'B3', 'D4'] },
+          { note: 'B4', time: '8:3:0', dur: '8n' },
+          { note: 'B4', time: '8:3:2', dur: '8n' },
+
+          { note: 'B4', time: '9:0:0', dur: '16n' },
+          { note: 'B4', time: '9:0:1', dur: '16n' },
+          { note: 'D5', time: '9:0:2', dur: '8n', chord: ['D3', 'F#3', 'A3'] },
+          { note: 'D5', time: '9:1:0', dur: '8n' },
+          { note: 'C5', time: '9:1:2', dur: '8n' },
+          { note: 'A4', time: '9:2:0', dur: '8n' },
+          { note: 'G4', time: '9:2:2', dur: '2n', chord: ['G3', 'B3', 'D4'] }
+        ];
+
+        const noteToFreq = (note) => {
+          const notes = { 'C': 0, 'C#': 1, 'D': 2, 'D#': 3, 'E': 4, 'F': 5, 'F#': 6, 'G': 7, 'G#': 8, 'A': 9, 'A#': 10, 'B': 11 };
+          const match = note.match(/^([A-G]#?)(\d+)$/);
+          if (!match) return 440;
+          const [, name, octave] = match;
+          const midi = (parseInt(octave) + 1) * 12 + notes[name];
+          return 440 * Math.pow(2, (midi - 69) / 12);
+        };
+
+        const durToSec = (dur, bpm = 104) => {
+          const map = { '16n': 0.25, '8n': 0.5, '4n': 1, '2n': 2, '1n': 4 };
+          return (map[dur] || 0.5) * (60 / bpm);
+        };
+
+        const loadToneScript = () => {
+          if (typeof Tone !== 'undefined') return Promise.resolve(true);
+          if (toneLoadPromise) return toneLoadPromise;
+
+          // Thử 2 CDN: cdnjs trước, unpkg sau
+          const cdns = [
+            'https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js',
+            'https://unpkg.com/tone@14.8.49/build/Tone.min.js'
+          ];
+
+          toneLoadPromise = new Promise((resolve) => {
+            let currentCdnIndex = 0;
+
+            const tryLoad = () => {
+              if (currentCdnIndex >= cdns.length) {
+                console.warn('[Audio] All Tone.js CDNs failed, using Web Audio fallback');
+                resolve(false);
+                return;
+              }
+              const script = document.createElement('script');
+              script.src = cdns[currentCdnIndex];
+              script.async = true;
+              script.onload = () => {
+                if (typeof Tone !== 'undefined') {
+                  console.log('[Audio] Tone.js loaded from', cdns[currentCdnIndex]);
+                  resolve(true);
+                } else {
+                  currentCdnIndex++;
+                  tryLoad();
+                }
+              };
+              script.onerror = () => {
+                console.warn('[Audio] Failed to load Tone.js from', cdns[currentCdnIndex]);
+                currentCdnIndex++;
+                tryLoad();
+              };
+              document.head.appendChild(script);
+            };
+            tryLoad();
+          });
+          return toneLoadPromise;
+        };
+
+        const initAudio = async () => {
+          if (!hasUserGesture) {
+            console.log('[Audio] Waiting for user gesture...');
+            return false;
+          }
+          const loaded = await loadToneScript();
+          if (!loaded || typeof Tone === 'undefined') {
+            console.log('[Audio] Tone.js unavailable, enabling Web Audio fallback');
+            useFallback = true;
+            return initFallbackAudio();
+          }
+
+          try {
+            if (Tone.context.state !== 'running') {
+              await Tone.start();
+            }
+            if (initialized) return true;
+
+            const reverb = new Tone.Reverb({ decay: 3.2, wet: 0.35 }).toDestination();
+
+            bellSynth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'sine' },
+              envelope: { attack: 0.01, decay: 0.55, sustain: 0.15, release: 1.2 }
+            }).connect(reverb);
+            bellSynth.volume.value = -4;
+
+            musicSynth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'triangle' },
+              envelope: { attack: 0.025, decay: 0.45, sustain: 0.35, release: 1.1 }
+            }).connect(reverb);
+            musicSynth.volume.value = -3;
+
+            padSynth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'sine' },
+              envelope: { attack: 0.45, decay: 0.5, sustain: 0.65, release: 1.8 }
+            }).connect(reverb);
+            padSynth.volume.value = -10;
+
+            finaleLoop = new Tone.Part((time, value) => {
+              const [note, dur, chord] = value;
+              try {
+                musicSynth.triggerAttackRelease(note, dur, time);
+                if (chord && padSynth) {
+                  padSynth.triggerAttackRelease(chord, '2n', time);
+                }
+              } catch (e) {
+                console.warn('[Audio] Tone.js playback error:', e);
+              }
+            }, melodyNotes.map((m) => [m.time, [m.note, m.dur, m.chord || null]]));
+
+            finaleLoop.loop = true;
+            finaleLoop.loopEnd = '10:0:0';
+            Tone.Transport.bpm.value = 106;
+
+            initialized = true;
+            console.log('[Audio] Tone.js initialized successfully');
+            return true;
+          } catch (e) {
+            console.error('[Audio] Tone.js init failed, falling back:', e);
+            useFallback = true;
+            return initFallbackAudio();
+          }
+        };
+
+        // Fallback: Web Audio API thuần (không cần Tone.js)
+        let fallbackCtx = null;
+        let fallbackLoopTimer = null;
+
+        const initFallbackAudio = async () => {
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) {
+              console.error('[Audio] Web Audio API not supported');
+              return false;
+            }
+            fallbackCtx = new AudioCtx();
+            if (fallbackCtx.state === 'suspended') {
+              await fallbackCtx.resume();
+            }
+
+            initialized = true;
+            console.log('[Audio] Fallback Web Audio API initialized');
+            return true;
+          } catch (e) {
+            console.error('[Audio] Fallback init failed:', e);
+            return false;
+          }
+        };
+
+        const ensureFallbackCtx = async () => {
+          if (!fallbackCtx) {
+            await initFallbackAudio();
+          }
+          if (fallbackCtx && fallbackCtx.state === 'suspended') {
+            await fallbackCtx.resume();
+          }
+          return fallbackCtx;
+        };
+
+        const playTone = async (freq, type, startTime, duration, volume = -4) => {
+          const ctx = await ensureFallbackCtx();
+          if (!ctx) return;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.value = freq;
+          const peakGain = Math.pow(10, volume / 20);
+          gain.gain.setValueAtTime(0.0001, startTime);
+          gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration + 0.12);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(startTime);
+          osc.stop(startTime + duration + 0.15);
+        };
+
+        const playChord = async (notes, type, startTime, duration, volume = -11) => {
+          for (const note of notes) {
+            await playTone(noteToFreq(note), type, startTime, duration, volume);
+          }
+        };
+
+        const unlock = () => {
+          hasUserGesture = true;
+          console.log('[Audio] User gesture detected, unlocking...');
+          initAudio();
+        };
+
+        // Tự động mở khóa âm thanh một lần duy nhất ngay khi người dùng chạm/click/nhấn phím
+        const bindFirstGesture = () => {
+          const onFirstInteraction = () => {
+            unlock();
+            window.removeEventListener('pointerdown', onFirstInteraction);
+            window.removeEventListener('touchstart', onFirstInteraction);
+            window.removeEventListener('keydown', onFirstInteraction);
+          };
+          window.addEventListener('pointerdown', onFirstInteraction, { passive: true });
+          window.addEventListener('touchstart', onFirstInteraction, { passive: true });
+          window.addEventListener('keydown', onFirstInteraction, { passive: true });
+        };
+        bindFirstGesture();
+
+        const playSparkle = async () => {
+          const ok = await initAudio();
+          if (!ok) return;
+          try {
+            if (useFallback) {
+              const ctx = await ensureFallbackCtx();
+              if (!ctx) return;
+              const now = ctx.currentTime;
+              await playTone(noteToFreq('C6'), 'sine', now, 0.14, -4);
+              await playTone(noteToFreq('E6'), 'sine', now + 0.08, 0.14, -4);
+              await playTone(noteToFreq('G6'), 'sine', now + 0.16, 0.28, -4);
+            } else {
+              const now = Tone.now();
+              bellSynth.triggerAttackRelease('C6', '16n', now);
+              bellSynth.triggerAttackRelease('E6', '16n', now + 0.08);
+              bellSynth.triggerAttackRelease('G6', '8n', now + 0.16);
+            }
+          } catch (e) {
+            console.warn('[Audio] playSparkle error:', e);
+          }
+        };
+
+        const playSnowmanBell = async () => {
+          const ok = await initAudio();
+          if (!ok) return;
+          try {
+            if (useFallback) {
+              const ctx = await ensureFallbackCtx();
+              if (!ctx) return;
+              const now = ctx.currentTime;
+              await playTone(noteToFreq('E5'), 'sine', now, 0.14, -4);
+              await playTone(noteToFreq('E5'), 'sine', now + 0.12, 0.14, -4);
+              await playTone(noteToFreq('E5'), 'sine', now + 0.24, 0.28, -4);
+              await playTone(noteToFreq('G5'), 'sine', now + 0.42, 0.28, -4);
+              await playTone(noteToFreq('C6'), 'sine', now + 0.56, 0.55, -4);
+            } else {
+              const now = Tone.now();
+              bellSynth.triggerAttackRelease('E5', '16n', now);
+              bellSynth.triggerAttackRelease('E5', '16n', now + 0.12);
+              bellSynth.triggerAttackRelease('E5', '8n', now + 0.24);
+              bellSynth.triggerAttackRelease('G5', '8n', now + 0.42);
+              bellSynth.triggerAttackRelease('C6', '4n', now + 0.56);
+            }
+          } catch (e) {
+            console.warn('[Audio] playSnowmanBell error:', e);
+          }
+        };
+
+        const stopMusic = () => {
+          if (!initialized) return;
+          try {
+            if (useFallback) {
+              if (fallbackLoopTimer) {
+                clearTimeout(fallbackLoopTimer);
+                fallbackLoopTimer = null;
+              }
+              isPlayingFinale = false;
+            } else {
+              if (finaleLoop) finaleLoop.stop(0);
+              Tone.Transport.stop();
+              if (musicSynth) musicSynth.releaseAll();
+              if (padSynth) padSynth.releaseAll();
+              isPlayingFinale = false;
+            }
+            console.log('[Audio] Music stopped');
+          } catch (e) {
+            console.warn('[Audio] stopMusic error:', e);
+          }
+        };
+
+        // Parse Tone.js time notation (e.g., "0:0:0", "1:2:3") to seconds
+        const parseToneTime = (timeStr, bpm = 104) => {
+          const parts = timeStr.split(':').map(Number);
+          if (parts.length !== 3) return 0;
+          const [measures, beats, sixteenths] = parts;
+          const beatsPerMeasure = 4;
+          const totalBeats = measures * beatsPerMeasure + beats + sixteenths / 4;
+          return totalBeats * (60 / bpm);
+        };
+
+        const scheduleFallbackLoop = (startTime) => {
+          const bpm = 106;
+          const beatSec = 60 / bpm;
+          const loopEndBeats = 10 * 4; // 10:0:0 = 40 nhịp (~22.6 giây/vòng lặp)
+          const loopEndTime = startTime + loopEndBeats * beatSec;
+
+          const playNote = (m, time) => {
+            playTone(noteToFreq(m.note), 'triangle', time, durToSec(m.dur, bpm), -4);
+            if (m.chord) {
+              playChord(m.chord, 'sine', time, durToSec('2n', bpm), -11);
+            }
+          };
+
+          const scheduleLoop = (loopStartTime) => {
+            melodyNotes.forEach((m) => {
+              const noteTime = loopStartTime + parseToneTime(m.time, bpm);
+              if (noteTime >= loopStartTime && noteTime < loopEndTime) {
+                const delayMs = (noteTime - fallbackCtx.currentTime) * 1000;
+                if (delayMs >= 0) {
+                  setTimeout(() => {
+                    if (isPlayingFinale) playNote(m, noteTime);
+                  }, delayMs);
+                }
+              }
+            });
+            fallbackLoopTimer = setTimeout(() => {
+              if (isPlayingFinale) scheduleLoop(loopEndTime);
+            }, (loopEndTime - loopStartTime) * 1000);
+          };
+
+          scheduleLoop(startTime);
+        };
+
+        const playFinaleMusic = async () => {
+          const ok = await initAudio();
+          if (!ok) {
+            console.error('[Audio] Cannot play finale music - audio not initialized');
+            return;
+          }
+          try {
+            if (isPlayingFinale) {
+              console.log('[Audio] Music already playing');
+              return;
+            }
+            if (useFallback) {
+              const ctx = await ensureFallbackCtx();
+              if (!ctx) return;
+              const startTime = ctx.currentTime + 0.1; // slight delay
+              isPlayingFinale = true;
+              scheduleFallbackLoop(startTime);
+              console.log('[Audio] Fallback finale music started');
+            } else {
+              finaleLoop.stop(0);
+              Tone.Transport.stop();
+              Tone.Transport.position = 0;
+              finaleLoop.start(0);
+              Tone.Transport.start();
+              isPlayingFinale = true;
+              console.log('[Audio] Tone.js finale music started');
+            }
+          } catch (e) {
+            console.error('[Audio] playFinaleMusic error:', e);
+          }
+        };
+
+        return { unlock, playSparkle, playSnowmanBell, playFinaleMusic, stopMusic };
+      })();
+
+      // =========================================================
+      // MODULE: 2D AMBIENT CANVAS (Stars, Snowfall, Warm Dust)
+      // =========================================================
+      const EffectsModule = (() => {
+        let canvas, ctx;
+        let width = 0, height = 0;
+        let stars = [];
+        let snowflakes = [];
+        let dust = [];
+        let heavySnow = false;
+
+        const resize = () => {
+          if (!canvas) return;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          width = window.innerWidth;
+          height = window.innerHeight;
+          canvas.width = width * dpr;
+          canvas.height = height * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        };
+
+        const seedParticles = () => {
+          const starCount = IS_MOBILE ? 70 : 140;
+          const snowCount = IS_MOBILE ? 55 : 110;
+          const dustCount = IS_MOBILE ? 18 : 36;
+
+          stars = Array.from({ length: starCount }, () => ({
+            x: Math.random() * width,
+            y: Math.random() * height * 0.78,
+            r: 0.6 + Math.random() * 1.5,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.012 + Math.random() * 0.025
+          }));
+
+          snowflakes = Array.from({ length: snowCount }, () => ({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: 1 + Math.random() * 3.2,
+            vy: 0.45 + Math.random() * 1.15,
+            vx: -0.35 + Math.random() * 0.7,
+            phase: Math.random() * Math.PI * 2,
+            alpha: 0.35 + Math.random() * 0.55
+          }));
+
+          dust = Array.from({ length: dustCount }, () => ({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: 1.5 + Math.random() * 2.8,
+            vy: -0.15 - Math.random() * 0.25,
+            phase: Math.random() * Math.PI * 2
+          }));
+        };
+
+        const setHeavySnow = (enabled) => {
+          heavySnow = enabled;
+        };
+
+        const render = () => {
+          requestAnimationFrame(render);
+          if (!ctx) return;
+          ctx.clearRect(0, 0, width, height);
+
+          // Twinkling stars
+          for (let i = 0; i < stars.length; i++) {
+            const s = stars[i];
+            if (!PREFERS_REDUCED) s.phase += s.speed;
+            const alpha = 0.28 + 0.72 * (0.5 + 0.5 * Math.sin(s.phase));
+            ctx.fillStyle = `rgba(255, 248, 225, ${alpha.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Warm glowing dust
+          for (let i = 0; i < dust.length; i++) {
+            const d = dust[i];
+            if (!PREFERS_REDUCED) {
+              d.y += d.vy;
+              d.phase += 0.02;
+              if (d.y < -10) {
+                d.y = height + 10;
+                d.x = Math.random() * width;
+              }
+            }
+            const a = 0.14 + 0.22 * (0.5 + 0.5 * Math.sin(d.phase));
+            const grad = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.r * 3.2);
+            grad.addColorStop(0, `rgba(255, 233, 168, ${a.toFixed(2)})`);
+            grad.addColorStop(1, 'rgba(255, 233, 168, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.r * 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Snowfall
+          const speedMult = heavySnow ? 1.55 : 1.0;
+          for (let i = 0; i < snowflakes.length; i++) {
+            const f = snowflakes[i];
+            if (!PREFERS_REDUCED) {
+              f.phase += 0.015;
+              f.y += f.vy * speedMult;
+              f.x += (f.vx + Math.sin(f.phase) * 0.4) * speedMult;
+              if (f.y > height + 8) {
+                f.y = -8;
+                f.x = Math.random() * width;
+              }
+              if (f.x > width + 8) f.x = -8;
+              if (f.x < -8) f.x = width + 8;
+            }
+            ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        };
+
+        const init = () => {
+          canvas = document.getElementById('ambient-canvas');
+          if (!canvas) return;
+          ctx = canvas.getContext('2d');
+          resize();
+          seedParticles();
+          window.addEventListener('resize', resize);
+          render();
+        };
+
+        return { init, setHeavySnow };
+      })();
+
+
+      // =========================================================
+      // MODULE: GOOGLE SHEETS DATA FETCHER
+      // =========================================================
+      const GoogleSheetsModule = (() => {
+        const SHEET_ID = '1g3tBag_3W9R0VbBkigBRjXY-7QT1sbIZ1uFN3aMgbqQ';
+        const GID = '1171226299';
+        const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID}`;
+        
+        const CSV_ENDPOINTS = [
+          `https://r.jina.ai/http://${SHEET_URL.replace('https://', '')}`,
+          `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${GID}`,
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(SHEET_URL)}`,
+          `https://corsproxy.io/?${encodeURIComponent(SHEET_URL)}`,
+          `https://r.jina.ai/http://cc.bingj.com/cache.aspx?d=503-2228-1234&w=${encodeURIComponent(SHEET_URL)}`
+        ];
+
+        const THEME_MAP = {
+          'đỏ noel': 'red',
+          'xanh thông': 'green',
+          'vàng kim': 'gold',
+          'tuyết trắng': 'white',
+          'red': 'red',
+          'green': 'green',
+          'gold': 'gold',
+          'white': 'white'
+        };
+
+        let cachedCards = null;
+        let fetchPromise = null;
+        let lastFetchTime = 0;
+        const CACHE_DURATION = 5 * 60 * 1000;
+
+        const parseCSV = (csvText) => {
+          let current = '';
+          let inQuotes = false;
+          let row = [];
+          let rows = [];
+
+          for (let i = 0; i < csvText.length; i++) {
+            const char = csvText[i];
+            const nextChar = csvText[i + 1];
+
+            if (char === '"') {
+              if (inQuotes && nextChar === '"') {
+                current += '"';
+                i++;
+              } else {
+                inQuotes = !inQuotes;
+              }
+            } else if (char === ',' && !inQuotes) {
+              row.push(current);
+              current = '';
+            } else if ((char === '\n' || char === '\r') && !inQuotes) {
+              row.push(current);
+              rows.push(row);
+              row = [];
+              current = '';
+              if (char === '\r' && nextChar === '\n') i++;
+            } else {
+              current += char;
+            }
+          }
+          if (current || row.length > 0) {
+            row.push(current);
+            rows.push(row);
+          }
+
+          if (rows.length < 2) return [];
+
+          const headers = rows[0].map(h => h.trim().toLowerCase());
+          const colIdx = {
+            timestamp: headers.findIndex(h => h.includes('thời gian') || h.includes('time') || h.includes('timestamp') || h === 'a'),
+            recipient: headers.findIndex(h => h.includes('người nhận') || h.includes('recipient') || h === 'b'),
+            message: headers.findIndex(h => h.includes('lời chúc') || h.includes('message') || h.includes('wish') || h === 'c'),
+            theme: headers.findIndex(h => h.includes('mẫu thiệp') || h.includes('theme') || h.includes('template') || h === 'd')
+          };
+
+          const cards = [];
+          for (let i = 1; i < rows.length; i++) {
+            const rowData = rows[i];
+            if (!rowData || rowData.length === 0) continue;
+
+            const timestamp = (rowData[colIdx.timestamp] || '').trim();
+            const recipient = (rowData[colIdx.recipient] || 'Bạn').trim();
+            const message = (rowData[colIdx.message] || '').trim();
+            const themeRaw = (rowData[colIdx.theme] || '').toLowerCase().trim();
+
+            if (!message) continue;
+
+            const theme = THEME_MAP[themeRaw] || 'red';
+
+            cards.push({
+              id: `gsheet_${Date.now()}_${i}`,
+              title: `Gửi ${recipient}`,
+              subtitle: 'Lời Chúc Giáng Sinh',
+              theme: theme,
+              message: message,
+              recipient: recipient,
+              timestamp: timestamp
+            });
+          }
+
+          return cards;
+        };
+
+        const fetchCards = async (forceRefresh = false) => {
+          const now = Date.now();
+          if (!forceRefresh && cachedCards && (now - lastFetchTime < CACHE_DURATION)) {
+            return cachedCards;
+          }
+          if (fetchPromise && !forceRefresh) {
+            return fetchPromise;
+          }
+
+          fetchPromise = (async () => {
+            for (let i = 0; i < CSV_ENDPOINTS.length; i++) {
+              const endpoint = CSV_ENDPOINTS[i];
+              try {
+                const response = await fetch(endpoint, { 
+                  mode: 'cors',
+                  cache: 'no-cache'
+                });
+                if (!response.ok) {
+                  throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                const csvText = await response.text();
+                
+                if (csvText.trim().startsWith('<') || csvText.includes('<html')) {
+                  throw new Error('Received HTML instead of CSV');
+                }
+                
+                const cards = parseCSV(csvText);
+                if (cards.length === 0) continue;
+                
+                cachedCards = cards;
+                lastFetchTime = now;
+                showToast(`Đã tải ${cards.length} lời chúc`);
+                return cachedCards;
+              } catch (error) {
+                console.warn(`[GoogleSheets] Endpoint ${i + 1} failed:`, error.message);
+              }
+            }
+            throw new Error('All endpoints failed');
+          })().catch((error) => {
+            console.error('[GoogleSheets] All fetch attempts failed:', error);
+            cachedCards = [];
+            fetchPromise = null;
+            if (forceRefresh) {
+              showToast('Không thể tải dữ liệu lời chúc, vui lòng thử lại sau.');
+            }
+            return cachedCards;
+          });
+
+          return fetchPromise;
+        };
+
+        const clearCache = () => {
+          cachedCards = null;
+          fetchPromise = null;
+          lastFetchTime = 0;
+        };
+
+        const getCards = () => {
+          return cachedCards || [];
+        };
+
+        return { fetchCards, getCards, clearCache };
+      })();
+
+      // =========================================================
+      // MODULE: GREETING CARDS MODAL (3D FLIP)
+      // =========================================================
+      const GreetingCardsModule = (() => {
+        const openCard = (cardData, onCloseCallback) => {
+          const modal = document.getElementById('card-modal');
+          const inner = document.getElementById('flip-card-inner');
+          const titleEl = document.getElementById('card-modal-title');
+          const subtitleEl = document.getElementById('card-modal-subtitle');
+          const msgEl = document.getElementById('card-modal-message');
+          const frontFace = document.getElementById('card-front-face');
+
+          if (!modal || !inner) return;
+
+          if (titleEl) titleEl.textContent = cardData.title || 'Merry Christmas';
+          if (subtitleEl) subtitleEl.textContent = cardData.subtitle || 'Lời Chúc Giáng Sinh';
+          if (msgEl) msgEl.textContent = cardData.message || '';
+
+          const themeBg = {
+            red: '#b82025',
+            green: '#115e46',
+            gold: '#b88928',
+            white: '#dce8f5'
+          };
+          if (frontFace) frontFace.style.backgroundColor = themeBg[cardData.theme] || '#b82025';
+
+          inner.classList.remove('is-flipped');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+          modal._onClose = onCloseCallback || null;
+
+          requestAnimationFrame(() => {
+            setTimeout(() => {
+              inner.classList.add('is-flipped');
+            }, 90);
+          });
+
+          AudioModule.playSparkle();
+        };
+
+        const closeCard = () => {
+          const modal = document.getElementById('card-modal');
+          const inner = document.getElementById('flip-card-inner');
+          if (!modal) return;
+          if (inner) inner.classList.remove('is-flipped');
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          if (typeof modal._onClose === 'function') {
+            modal._onClose();
+            modal._onClose = null;
+          }
+        };
+
+        const init = () => {
+          const modal = document.getElementById('card-modal');
+          const closeBtn = document.getElementById('close-card-modal-btn');
+          const closeSecondary = document.getElementById('close-card-secondary-btn');
+
+          if (closeBtn) closeBtn.addEventListener('click', closeCard);
+          if (closeSecondary) closeSecondary.addEventListener('click', closeCard);
+          if (modal) {
+            modal.addEventListener('click', (e) => {
+              if (e.target === modal) closeCard();
+            });
+          }
+        };
+
+        return { init, openCard, closeCard };
+      })();
+
+      // =========================================================
+      // MODULE: 3D CHRISTMAS TREE SCENE (Three.js)
+      // =========================================================
+      const Tree3DModule = (() => {
+        let scene, camera, renderer;
+        let treeGroup;
+        let ambientLight, starPointLight, snowReflectLight, giftSpotLight;
+        let topperGroup, topperCore, topperHalo;
+        let garlandPoints, garlandMaterial;
+        let lightBulbs = [];
+        let butterflies = [];
+        let snowmanGroup, snowmanRightArm, snowmanHead, snowmanHat, snowmanGlowMat, snowmanCheckBadge;
+        let giftClusterGroup, primaryGiftLid, primaryGiftInnerLight, giftGlowMeshes = [], giftCheckBadge;
+        let fallingCards = [];
+        let burstParticles = [];
+        let pausedCardObj = null;
+
+        // Orbit & Interaction State
+        let orbitTheta = 0;
+        let orbitPhi = Math.PI * 0.44;
+        let orbitRadius = IS_MOBILE ? 10.6 : 9.2;
+        const targetLookAt = new THREE.Vector3(0, 1.8, 0);
+
+        let isDragging = false;
+        let pointerDownX = 0, pointerDownY = 0;
+        let lastPointerX = 0, lastPointerY = 0;
+        let dragDistance = 0;
+        let pinchStartDist = 0;
+        let pinchStartRadius = orbitRadius;
+        let autoRotateSpeed = 0.0022;
+        let finaleRotating = false;
+
+        const raycaster = new THREE.Raycaster();
+        const pointerNDC = new THREE.Vector2();
+        let hoveredType = null; // 'gift' | 'snowman' | 'card' | null
+        let hoveredCardObj = null;
+
+        // Callbacks injected by MainApp
+        let onGiftClickCb = null;
+        let onSnowmanClickCb = null;
+
+        // ---- Procedural Textures ----
+        const createGlowTexture = (innerHex, midHex, outerHex = 'rgba(0,0,0,0)') => {
+          const c = document.createElement('canvas');
+          c.width = 128;
+          c.height = 128;
+          const g = c.getContext('2d');
+          const grad = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+          grad.addColorStop(0, innerHex);
+          grad.addColorStop(0.35, midHex);
+          grad.addColorStop(1, outerHex);
+          g.fillStyle = grad;
+          g.fillRect(0, 0, 128, 128);
+          return new THREE.CanvasTexture(c);
+        };
+
+        const createSparkleDotTexture = () => {
+          const c = document.createElement('canvas');
+          c.width = 64;
+          c.height = 64;
+          const g = c.getContext('2d');
+          const grad = g.createRadialGradient(32, 32, 1, 32, 32, 30);
+          grad.addColorStop(0, 'rgba(255,255,255,1)');
+          grad.addColorStop(0.32, 'rgba(255,255,255,0.85)');
+          grad.addColorStop(0.7, 'rgba(255,255,255,0.18)');
+          grad.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = grad;
+          g.fillRect(0, 0, 64, 64);
+          return new THREE.CanvasTexture(c);
+        };
+
+        const createCheckBadgeTexture = () => {
+          const c = document.createElement('canvas');
+          c.width = 128;
+          c.height = 128;
+          const g = c.getContext('2d');
+          g.beginPath();
+          g.arc(64, 64, 52, 0, Math.PI * 2);
+          const grad = g.createLinearGradient(16, 16, 112, 112);
+          grad.addColorStop(0, '#34d399');
+          grad.addColorStop(1, '#fbbf24');
+          g.fillStyle = grad;
+          g.fill();
+          g.lineWidth = 6;
+          g.strokeStyle = '#ffffff';
+          g.stroke();
+
+          g.beginPath();
+          g.moveTo(40, 66);
+          g.lineTo(57, 83);
+          g.lineTo(90, 46);
+          g.strokeStyle = '#071426';
+          g.lineWidth = 10;
+          g.lineCap = 'round';
+          g.lineJoin = 'round';
+          g.stroke();
+          return new THREE.CanvasTexture(c);
+        };
+
+        // Square Christmas Card Texture
+        const createCardTexture = (cardData) => {
+          const c = document.createElement('canvas');
+          c.width = 256;
+          c.height = 256;
+          const g = c.getContext('2d');
+
+          const palette = {
+            red: { bg: '#c62828', text: '#ffffff', snow: 'rgba(255,255,255,0.9)' },
+            green: { bg: '#125c43', text: '#ffe9a8', snow: 'rgba(255,255,255,0.88)' },
+            gold: { bg: '#b88928', text: '#ffffff', snow: 'rgba(255,252,235,0.92)' },
+            white: { bg: '#eef4fb', text: '#b82025', snow: 'rgba(184,32,37,0.45)' }
+          }[cardData.theme || 'red'];
+
+          g.fillStyle = palette.bg;
+          g.fillRect(0, 0, 256, 256);
+
+          const drawSnowflake = (cx, cy, r) => {
+            g.save();
+            g.translate(cx, cy);
+            g.strokeStyle = palette.snow;
+            g.lineWidth = 2;
+            for (let i = 0; i < 6; i++) {
+              g.rotate(Math.PI / 3);
+              g.beginPath();
+              g.moveTo(0, 0);
+              g.lineTo(0, -r);
+              g.stroke();
+            }
+            g.restore();
+          };
+          drawSnowflake(36, 36, 12);
+          drawSnowflake(220, 48, 13);
+          drawSnowflake(38, 198, 12);
+          drawSnowflake(222, 214, 11);
+
+          g.beginPath();
+          g.arc(128, 114, 78, 0, Math.PI * 2);
+          g.fillStyle = '#ffffff';
+          g.fill();
+
+          g.save();
+          g.translate(128, 114);
+          for (let i = 0; i < 36; i++) {
+            const ang = (i / 36) * Math.PI * 2;
+            g.save();
+            g.rotate(ang);
+            g.strokeStyle = i % 2 === 0 ? '#55a694' : '#3a8474';
+            g.lineWidth = 3;
+            g.beginPath();
+            g.moveTo(76, -5);
+            g.lineTo(84, 6);
+            g.stroke();
+            g.restore();
+          }
+          g.restore();
+
+          g.fillStyle = '#6f4b2b';
+          g.fillRect(119, 152, 18, 18);
+
+          const layers = [
+            { y: 152, w: 46, h: 32 },
+            { y: 132, w: 38, h: 30 },
+            { y: 112, w: 28, h: 28 }
+          ];
+          g.fillStyle = '#48a48e';
+          layers.forEach((l) => {
+            g.beginPath();
+            g.moveTo(128, l.y - l.h);
+            g.lineTo(128 - l.w, l.y);
+            g.lineTo(128 + l.w, l.y);
+            g.closePath();
+            g.fill();
+          });
+
+          const dots = [
+            [120, 118, '#ffd54f'], [136, 126, '#ffd54f'], [114, 142, '#ef5350'],
+            [128, 138, '#ffd54f'], [142, 145, '#ffd54f'], [122, 102, '#ffd54f']
+          ];
+          dots.forEach(([x, y, col]) => {
+            g.beginPath();
+            g.arc(x, y, 4.5, 0, Math.PI * 2);
+            g.fillStyle = col;
+            g.fill();
+          });
+
+          g.fillStyle = '#d32f2f';
+          g.beginPath();
+          for (let i = 0; i < 5; i++) {
+            const a1 = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+            const a2 = a1 + Math.PI / 5;
+            const x1 = 128 + Math.cos(a1) * 11;
+            const y1 = 76 + Math.sin(a1) * 11;
+            const x2 = 128 + Math.cos(a2) * 5;
+            const y2 = 76 + Math.sin(a2) * 5;
+            if (i === 0) g.moveTo(x1, y1);
+            else g.lineTo(x1, y1);
+            g.lineTo(x2, y2);
+          }
+          g.closePath();
+          g.fill();
+
+          g.fillStyle = palette.text;
+          g.font = 'bold 28px "Dancing Script", cursive';
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          const shortTitle = (cardData.title || 'Merry Christmas').slice(0, 18);
+          g.fillText(shortTitle, 128, 224);
+
+          const tex = new THREE.CanvasTexture(c);
+          tex.needsUpdate = true;
+          return tex;
+        };
+
+        // ---- 3D Particle Butterflies ----
+        const createParticleButterfly = (colorHex, scale, pos, phaseOffset, dotTex) => {
+          const group = new THREE.Group();
+          group.position.copy(pos);
+
+          const buildWing = (side) => {
+            const positions = [];
+            const colors = [];
+            const baseColor = new THREE.Color(colorHex);
+            const white = new THREE.Color('#ffffff');
+
+            for (let i = 0; i < 160; i++) {
+              const t = Math.random() * Math.PI * 2;
+              const rCurve = Math.exp(Math.cos(t)) - 2 * Math.cos(4 * t) - Math.pow(Math.sin(t / 12), 5);
+              const fillFactor = Math.random() < 0.65 ? 1.0 : 0.35 + Math.random() * 0.65;
+              const bx = Math.sin(t) * rCurve * 0.14 * scale * fillFactor;
+              const by = Math.cos(t) * rCurve * 0.14 * scale * fillFactor;
+              if ((side > 0 && bx < 0) || (side < 0 && bx > 0)) continue;
+              positions.push(bx, by, (Math.random() - 0.5) * 0.03);
+              const mixed = baseColor.clone().lerp(white, Math.random() * 0.55);
+              colors.push(mixed.r, mixed.g, mixed.b);
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            const mat = new THREE.PointsMaterial({
+              size: 0.065 * scale,
+              map: dotTex,
+              vertexColors: true,
+              transparent: true,
+              opacity: 0.55,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false
+            });
+            return new THREE.Points(geo, mat);
+          };
+
+          const leftWing = buildWing(-1);
+          const rightWing = buildWing(1);
+          group.add(leftWing, rightWing);
+          treeGroup.add(group);
+
+          butterflies.push({
+            group,
+            leftWing,
+            rightWing,
+            basePos: pos.clone(),
+            phase: phaseOffset,
+            flapSpeed: 3.4 + Math.random() * 1.6
+          });
+        };
+
+        // ---- 3D Snowman (Right Side of Tree – Mission 02) ----
+        const createSnowman = () => {
+          snowmanGroup = new THREE.Group();
+          snowmanGroup.position.set(2.45, -0.95, 0.75);
+          snowmanGroup.rotation.y = -0.42;
+
+          snowmanGlowMat = new THREE.MeshStandardMaterial({
+            color: 0xf4f9ff,
+            roughness: 0.65,
+            metalness: 0.05,
+            emissive: new THREE.Color(0x9bd7ff),
+            emissiveIntensity: 0.06
+          });
+
+          const bottom = new THREE.Mesh(new THREE.SphereGeometry(0.52, 24, 24), snowmanGlowMat);
+          bottom.position.y = 0.45;
+          const mid = new THREE.Mesh(new THREE.SphereGeometry(0.38, 24, 24), snowmanGlowMat);
+          mid.position.y = 1.12;
+
+          snowmanHead = new THREE.Group();
+          snowmanHead.position.y = 1.65;
+          const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 24), snowmanGlowMat);
+          snowmanHead.add(headMesh);
+
+          const nose = new THREE.Mesh(
+            new THREE.ConeGeometry(0.055, 0.28, 12),
+            new THREE.MeshStandardMaterial({ color: 0xff6b2b, roughness: 0.5 })
+          );
+          nose.rotation.x = Math.PI / 2;
+          nose.position.set(0, 0, 0.34);
+          snowmanHead.add(nose);
+
+          const coalMat = new THREE.MeshStandardMaterial({ color: 0x161b22, roughness: 0.8 });
+          [-0.09, 0.09].forEach((ex) => {
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), coalMat);
+            eye.position.set(ex, 0.07, 0.25);
+            snowmanHead.add(eye);
+          });
+
+          const cheekMat = new THREE.MeshBasicMaterial({ color: 0xff8fa3, transparent: true, opacity: 0.65 });
+          [-0.14, 0.14].forEach((cx) => {
+            const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), cheekMat);
+            cheek.position.set(cx, -0.02, 0.23);
+            snowmanHead.add(cheek);
+          });
+
+          snowmanHat = new THREE.Group();
+          snowmanHat.position.set(0, 0.24, 0);
+          const hatMat = new THREE.MeshStandardMaterial({ color: 0x1a1f2b, roughness: 0.6 });
+          const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.04, 20), hatMat);
+          const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.34, 20), hatMat);
+          crown.position.y = 0.19;
+          const band = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.215, 0.218, 0.06, 20),
+            new THREE.MeshStandardMaterial({ color: 0xc62828, roughness: 0.4 })
+          );
+          band.position.y = 0.06;
+          const buckle = new THREE.Mesh(
+            new THREE.BoxGeometry(0.08, 0.07, 0.04),
+            new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.8, roughness: 0.2 })
+          );
+          buckle.position.set(0, 0.06, 0.21);
+          snowmanHat.add(brim, crown, band, buckle);
+          snowmanHead.add(snowmanHat);
+
+          [1.24, 1.08, 0.92].forEach((by) => {
+            const btn = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), coalMat);
+            btn.position.set(0, by, 0.36);
+            snowmanGroup.add(btn);
+          });
+
+          const scarfMat = new THREE.MeshStandardMaterial({ color: 0xc62828, roughness: 0.55 });
+          const scarfRing = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.06, 12, 24), scarfMat);
+          scarfRing.rotation.x = Math.PI / 2;
+          scarfRing.position.y = 1.41;
+          const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.34, 0.05), scarfMat);
+          scarfTail.position.set(0.17, 1.24, 0.22);
+          scarfTail.rotation.z = -0.22;
+
+          const twigMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+          const makeArm = (side) => {
+            const armGroup = new THREE.Group();
+            armGroup.position.set(side * 0.34, 1.22, 0.05);
+            const mainTwig = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.55, 8), twigMat);
+            mainTwig.rotation.z = side * -1.05;
+            mainTwig.position.set(side * 0.22, 0.06, 0);
+            armGroup.add(mainTwig);
+            return armGroup;
+          };
+          const leftArm = makeArm(-1);
+          snowmanRightArm = makeArm(1);
+
+          const hitProxy = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.75, 0.8, 2.35, 12),
+            new THREE.MeshBasicMaterial({ visible: false })
+          );
+          hitProxy.position.y = 1.15;
+          hitProxy.userData.interactType = 'snowman';
+
+          snowmanCheckBadge = new THREE.Sprite(
+            new THREE.SpriteMaterial({ map: createCheckBadgeTexture(), transparent: true, opacity: 0 })
+          );
+          snowmanCheckBadge.position.set(0, 2.55, 0);
+          snowmanCheckBadge.scale.set(0.48, 0.48, 1);
+
+          snowmanGroup.add(bottom, mid, snowmanHead, scarfRing, scarfTail, leftArm, snowmanRightArm, hitProxy, snowmanCheckBadge);
+          snowmanGroup.traverse((obj) => {
+            if (obj.isMesh) obj.userData.interactType = 'snowman';
+          });
+          treeGroup.add(snowmanGroup);
+        };
+
+        // ---- 3D Gift Cluster (Left Side of Tree – Mission 01) ----
+        // Đã tách hộp quà màu hồng ra khỏi hộp quà chính (đỏ) và hộp màu cam để không bị đè lên nhau khi mở nắp, đồng thời phóng to cụm hộp quà
+        const createLeftGiftCluster = () => {
+          giftClusterGroup = new THREE.Group();
+          giftClusterGroup.position.set(-2.5, -0.95, 0.9);
+          giftClusterGroup.rotation.y = 0.38;
+          giftClusterGroup.scale.set(1.32, 1.32, 1.32);
+
+          const giftSpecs = [
+            // Hộp quà chính (Đỏ) đứng độc lập, không có hộp nào chồng lên nắp
+            { pos: [0, 0.32, 0.05], size: [0.76, 0.64, 0.76], color: 0xc62828, ribbon: 0xffd700, isPrimary: true },
+            // Hộp quà xanh ngọc bên trái phía trước
+            { pos: [-0.74, 0.24, 0.36], size: [0.54, 0.48, 0.54], color: 0x0f766e, ribbon: 0xffe9a8, isPrimary: false },
+            // Hộp quà màu cam bên phải phía trước (thông thoáng hoàn toàn phía trên)
+            { pos: [0.72, 0.22, 0.38], size: [0.5, 0.44, 0.5], color: 0xd97706, ribbon: 0xffffff, isPrimary: false },
+            // Hộp quà xanh dương phía sau bên trái
+            { pos: [-0.46, 0.22, -0.58], size: [0.52, 0.44, 0.52], color: 0x1d4ed8, ribbon: 0xffd700, isPrimary: false },
+            // Hộp quà màu hồng được đặt riêng trên mặt tuyết phía sau bên phải, không chồng đè lên hộp nào
+            { pos: [0.42, 0.19, -0.54], size: [0.44, 0.38, 0.44], color: 0xdb2777, ribbon: 0xffe9a8, isPrimary: false }
+          ];
+
+          giftSpecs.forEach((spec) => {
+            const boxGroup = new THREE.Group();
+            boxGroup.position.set(spec.pos[0], spec.pos[1], spec.pos[2]);
+
+            const [w, h, d] = spec.size;
+            const bodyMat = new THREE.MeshStandardMaterial({
+              color: spec.color,
+              roughness: 0.42,
+              metalness: 0.12,
+              emissive: new THREE.Color(spec.color),
+              emissiveIntensity: 0.08
+            });
+            giftGlowMeshes.push(bodyMat);
+
+            const body = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.82, d), bodyMat);
+            body.position.y = -h * 0.09;
+            boxGroup.add(body);
+
+            // Nếu là hộp quà chính: tạo lòng hộp rỗng có chiều sâu, lớp lót nhung tối màu, giấy lụa vàng và nguồn sáng ấm bên trong
+            if (spec.isPrimary) {
+              const innerWallMat = new THREE.MeshStandardMaterial({
+                color: 0x2b080a,
+                roughness: 0.88,
+                metalness: 0.05
+              });
+              // Lòng hộp tối màu nằm âm bên trong thân hộp
+              const innerCavity = new THREE.Mesh(
+                new THREE.BoxGeometry(w * 0.86, h * 0.74, d * 0.86),
+                innerWallMat
+              );
+              innerCavity.position.y = -h * 0.045;
+              boxGroup.add(innerCavity);
+
+              // Đáy hộp tối sâu bên trong
+              const innerBottom = new THREE.Mesh(
+                new THREE.PlaneGeometry(w * 0.84, d * 0.84),
+                new THREE.MeshBasicMaterial({ color: 0x090203 })
+              );
+              innerBottom.rotation.x = -Math.PI / 2;
+              innerBottom.position.y = -h * 0.35;
+              boxGroup.add(innerBottom);
+
+              // Viền giấy lụa vàng kem gấp nếp ở miệng hộp
+              const tissueMat = new THREE.MeshStandardMaterial({
+                color: 0xfff1c9,
+                roughness: 0.65,
+                emissive: new THREE.Color(0xffb703),
+                emissiveIntensity: 0.25,
+                side: THREE.DoubleSide
+              });
+              const lipH = h * 0.14;
+              const lipY = h * 0.31;
+              const tFront = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.85, lipH), tissueMat);
+              tFront.position.set(0, lipY, d * 0.425);
+              const tBack = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.85, lipH), tissueMat);
+              tBack.position.set(0, lipY, -d * 0.425);
+              const tLeft = new THREE.Mesh(new THREE.PlaneGeometry(d * 0.85, lipH), tissueMat);
+              tLeft.rotation.y = Math.PI / 2;
+              tLeft.position.set(-w * 0.425, lipY, 0);
+              const tRight = new THREE.Mesh(new THREE.PlaneGeometry(d * 0.85, lipH), tissueMat);
+              tRight.rotation.y = Math.PI / 2;
+              tRight.position.set(w * 0.425, lipY, 0);
+              boxGroup.add(tFront, tBack, tLeft, tRight);
+
+              // Đèn điểm ấm áp phát sáng từ lòng hộp khi mở nắp
+              primaryGiftInnerLight = new THREE.PointLight(0xffcf56, 0, 3.2);
+              primaryGiftInnerLight.position.set(0, h * 0.28, 0);
+              boxGroup.add(primaryGiftInnerLight);
+            }
+
+            const ribMat = new THREE.MeshStandardMaterial({
+              color: spec.ribbon,
+              roughness: 0.25,
+              metalness: 0.55
+            });
+            const rib1 = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, h * 0.84, d * 0.16), ribMat);
+            rib1.position.y = -h * 0.09;
+            const rib2 = new THREE.Mesh(new THREE.BoxGeometry(w * 0.16, h * 0.84, d + 0.02), ribMat);
+            rib2.position.y = -h * 0.09;
+            boxGroup.add(rib1, rib2);
+
+            // Lid group (nắp hộp quà chính bật mở mượt mà không vướng hộp khác)
+            const lidGroup = new THREE.Group();
+            lidGroup.position.set(0, h * 0.36, 0);
+            const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, h * 0.2, d + 0.06), bodyMat);
+            const lidRib1 = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, h * 0.22, d * 0.16), ribMat);
+            const lidRib2 = new THREE.Mesh(new THREE.BoxGeometry(w * 0.16, h * 0.22, d + 0.08), ribMat);
+
+            // Bow loops
+            const bow1 = new THREE.Mesh(new THREE.TorusGeometry(w * 0.14, 0.03, 8, 16), ribMat);
+            bow1.position.set(-w * 0.11, h * 0.18, 0);
+            bow1.rotation.y = 0.4;
+            const bow2 = new THREE.Mesh(new THREE.TorusGeometry(w * 0.14, 0.03, 8, 16), ribMat);
+            bow2.position.set(w * 0.11, h * 0.18, 0);
+            bow2.rotation.y = -0.4;
+
+            lidGroup.add(lidMesh, lidRib1, lidRib2, bow1, bow2);
+            boxGroup.add(lidGroup);
+
+            if (spec.isPrimary) {
+              primaryGiftLid = lidGroup;
+            }
+            giftClusterGroup.add(boxGroup);
+          });
+
+          // Invisible hit proxy for smooth clicking
+          const hitProxy = new THREE.Mesh(
+            new THREE.BoxGeometry(2.2, 1.4, 1.9),
+            new THREE.MeshBasicMaterial({ visible: false })
+          );
+          hitProxy.position.set(0, 0.55, 0);
+          hitProxy.userData.interactType = 'gift';
+          giftClusterGroup.add(hitProxy);
+
+          // Checkmark badge (shown after Mission 01 complete)
+          giftCheckBadge = new THREE.Sprite(
+            new THREE.SpriteMaterial({ map: createCheckBadgeTexture(), transparent: true, opacity: 0 })
+          );
+          giftCheckBadge.position.set(0, 1.65, 0);
+          giftCheckBadge.scale.set(0.48, 0.48, 1);
+          giftClusterGroup.add(giftCheckBadge);
+
+          giftClusterGroup.traverse((obj) => {
+            if (obj.isMesh) obj.userData.interactType = 'gift';
+          });
+          treeGroup.add(giftClusterGroup);
+        };
+
+        // ---- 3D Particle Burst Helper ----
+        const spawn3DBurst = (originVec3, colorHex, count = 28, upwardBias = 0.045) => {
+          const dotTex = createSparkleDotTexture();
+          const positions = new Float32Array(count * 3);
+          const velocities = [];
+          for (let i = 0; i < count; i++) {
+            positions[i * 3] = originVec3.x + (Math.random() - 0.5) * 0.3;
+            positions[i * 3 + 1] = originVec3.y + (Math.random() - 0.5) * 0.2;
+            positions[i * 3 + 2] = originVec3.z + (Math.random() - 0.5) * 0.3;
+            velocities.push(new THREE.Vector3(
+              (Math.random() - 0.5) * 0.055,
+              upwardBias + Math.random() * 0.055,
+              (Math.random() - 0.5) * 0.055
+            ));
+          }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+          const mat = new THREE.PointsMaterial({
+            color: colorHex,
+            size: 0.16,
+            map: dotTex,
+            transparent: true,
+            opacity: 1,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          });
+          const pts = new THREE.Points(geo, mat);
+          treeGroup.add(pts);
+          burstParticles.push({ pts, velocities, life: 1.0 });
+        };
+
+        // ---- Falling Greeting Cards Builder ----
+        const createFallingCardMesh = (cardData, isCustom = false) => {
+          const tex = createCardTexture(cardData);
+          const mat = new THREE.MeshBasicMaterial({
+            map: tex,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: isCustom ? 0.96 : 0
+          });
+          const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), mat);
+
+          const angle = Math.random() * Math.PI * 2;
+          const radius = 2.6 + Math.random() * 2.4;
+          const startY = isCustom ? 6.2 : (5.4 + Math.random() * 4.5);
+
+          mesh.position.set(Math.cos(angle) * radius, startY, Math.sin(angle) * radius);
+          mesh.rotation.set(
+            (Math.random() - 0.5) * 0.4,
+            Math.random() * Math.PI * 2,
+            (Math.random() - 0.5) * 0.35
+          );
+          mesh.visible = isCustom;
+
+          const cardObj = {
+            mesh,
+            cardData,
+            isCustom,
+            baseRadius: radius,
+            angle,
+            fallSpeed: 0.0065 + Math.random() * 0.0055,
+            swayAmp: 0.25 + Math.random() * 0.35,
+            swaySpeed: 0.65 + Math.random() * 0.7,
+            rotSpeedY: (Math.random() - 0.5) * 0.014,
+            phase: Math.random() * Math.PI * 2
+          };
+
+          mesh.userData.interactType = 'card';
+          mesh.userData.cardObj = cardObj;
+          scene.add(mesh);
+          fallingCards.push(cardObj);
+          return cardObj;
+        };
+
+        const addCustomFallingCard = (cardData) => {
+          if (!scene) return;
+          createFallingCardMesh(cardData, true);
+        };
+
+        // ---- Build Complete 3D Christmas Scene ----
+        const buildScene = () => {
+          treeGroup = new THREE.Group();
+          scene.add(treeGroup);
+
+          const dotTex = createSparkleDotTexture();
+          const tealGlowTex = createGlowTexture('rgba(34,211,153,0.52)', 'rgba(16,120,88,0.22)');
+          const bulbGlowTex = createGlowTexture('rgba(255,255,255,1)', 'rgba(255,233,168,0.55)');
+
+          // Soft ambient green-teal aura behind tree
+          const auraSprite = new THREE.Sprite(
+            new THREE.SpriteMaterial({ map: tealGlowTex, transparent: true, opacity: 0.75, depthWrite: false })
+          );
+          auraSprite.position.set(0, 1.9, -0.8);
+          auraSprite.scale.set(6.8, 7.5, 1);
+          treeGroup.add(auraSprite);
+
+          // Snow hill mound under tree
+          const snowHill = new THREE.Mesh(
+            new THREE.SphereGeometry(7.2, 40, 24, 0, Math.PI * 2, 0, Math.PI * 0.26),
+            new THREE.MeshStandardMaterial({
+              color: 0xeaf3ff,
+              roughness: 0.85,
+              metalness: 0.05
+            })
+          );
+          snowHill.position.set(0, -7.85, 0);
+          snowHill.scale.set(1.25, 1, 1.15);
+          treeGroup.add(snowHill);
+
+          // Subtle tree trunk
+          const trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.18, 0.34, 1.1, 12),
+            new THREE.MeshStandardMaterial({ color: 0x3b2416, roughness: 0.9 })
+          );
+          trunk.position.y = -0.45;
+          treeGroup.add(trunk);
+
+          // Lush Stardust Pine Tree: Tăng số lượng hạt và nhiều tầng tán để đậm màu xanh lá rực rỡ
+          const treeParticleCount = IS_MOBILE ? 5400 : 8800;
+          const tPos = new Float32Array(treeParticleCount * 3);
+          const tCol = new Float32Array(treeParticleCount * 3);
+          const cForest = new THREE.Color('#096b43');   // Xanh rừng đậm
+          const cEmerald = new THREE.Color('#10b981');  // Xanh ngọc lục bảo tươi
+          const cVibrant = new THREE.Color('#22c55e');  // Xanh lá đậm rực rỡ
+          const cMint = new THREE.Color('#6ee7b7');     // Điểm nhấn xanh sáng đầu nhánh
+
+          for (let i = 0; i < treeParticleCount; i++) {
+            const hNorm = Math.pow(Math.random(), 0.82); // 0 bottom -> 1 top
+            const y = -0.7 + hNorm * 5.25;
+            // Nhiều tầng tán lá rõ nét hơn (14 tầng tán xếp lớp)
+            const tierWave = 1 + 0.24 * Math.sin(hNorm * Math.PI * 14);
+            const maxR = (1 - hNorm) * 2.38 * tierWave + 0.08;
+            // Tập trung mật độ dày từ lõi ra viền tán cây để cây xanh đậm và đầy đặn
+            const r = maxR * (0.18 + 0.82 * Math.pow(Math.random(), 0.52));
+            const angle = Math.random() * Math.PI * 2;
+
+            tPos[i * 3] = Math.cos(angle) * r;
+            tPos[i * 3 + 1] = y;
+            tPos[i * 3 + 2] = Math.sin(angle) * r;
+
+            const pick = Math.random();
+            let col;
+            if (pick < 0.34) col = cForest;
+            else if (pick < 0.72) col = cEmerald;
+            else if (pick < 0.93) col = cVibrant;
+            else col = cMint;
+
+            tCol[i * 3] = col.r;
+            tCol[i * 3 + 1] = col.g;
+            tCol[i * 3 + 2] = col.b;
+          }
+
+          const treeGeo = new THREE.BufferGeometry();
+          treeGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3));
+          treeGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 3));
+          const treePoints = new THREE.Points(
+            treeGeo,
+            new THREE.PointsMaterial({
+              size: IS_MOBILE ? 0.125 : 0.11,
+              map: dotTex,
+              vertexColors: true,
+              transparent: true,
+              opacity: 0.96,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false
+            })
+          );
+          treeGroup.add(treePoints);
+
+          // Spiral Garland of Golden Light Particles
+          const garlandCount = 260;
+          const gPos = new Float32Array(garlandCount * 3);
+          for (let i = 0; i < garlandCount; i++) {
+            const t = i / (garlandCount - 1);
+            const y = -0.45 + t * 4.8;
+            const r = (1 - t) * 2.26 + 0.12;
+            const ang = t * Math.PI * 12;
+            gPos[i * 3] = Math.cos(ang) * r;
+            gPos[i * 3 + 1] = y;
+            gPos[i * 3 + 2] = Math.sin(ang) * r;
+          }
+          const gGeo = new THREE.BufferGeometry();
+          gGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
+          garlandMaterial = new THREE.PointsMaterial({
+            color: 0xffe9a8,
+            size: 0.085,
+            map: dotTex,
+            transparent: true,
+            opacity: 0.06,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          });
+          garlandPoints = new THREE.Points(gGeo, garlandMaterial);
+          treeGroup.add(garlandPoints);
+
+          // 88 Tree Light Bulbs
+          const bulbPalette = ['#ffffff', '#ffe9a8', '#ff6b7b', '#7dd3fc'];
+          const bulbCount = 88;
+          for (let i = 0; i < bulbCount; i++) {
+            const hNorm = 0.06 + (i / bulbCount) * 0.88;
+            const y = -0.55 + hNorm * 4.95;
+            const tierWave = 1 + 0.18 * Math.sin(hNorm * Math.PI * 14);
+            const r = (1 - hNorm) * 2.24 * tierWave + 0.1;
+            const angle = i * 2.39996;
+
+            const colorHex = bulbPalette[i % bulbPalette.length];
+            const meshMat = new THREE.MeshBasicMaterial({
+              color: new THREE.Color(colorHex),
+              transparent: true,
+              opacity: 0.22
+            });
+            const bulbMesh = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), meshMat);
+            bulbMesh.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+
+            const haloMat = new THREE.SpriteMaterial({
+              map: bulbGlowTex,
+              color: new THREE.Color(colorHex),
+              transparent: true,
+              opacity: 0.0,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false
+            });
+            const halo = new THREE.Sprite(haloMat);
+            halo.scale.set(0.38, 0.38, 1);
+            bulbMesh.add(halo);
+            treeGroup.add(bulbMesh);
+
+            lightBulbs.push({
+              mesh: bulbMesh,
+              meshMat,
+              halo,
+              haloMat,
+              hNorm,
+              phase: Math.random() * Math.PI * 2,
+              twinkleSpeed: 2.0 + Math.random() * 2.5,
+              intensity: 0
+            });
+          }
+
+          // Topper Glowing Star/Flame
+          topperGroup = new THREE.Group();
+          topperGroup.position.set(0, 4.78, 0);
+
+          topperCore = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.24, 0),
+            new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.35 })
+          );
+          topperCore.scale.set(0.75, 1.55, 0.75);
+
+          topperHalo = new THREE.Sprite(
+            new THREE.SpriteMaterial({
+              map: createGlowTexture('rgba(255,255,230,1)', 'rgba(255,215,0,0.65)'),
+              transparent: true,
+              opacity: 0.12,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false
+            })
+          );
+          topperHalo.scale.set(1.8, 1.8, 1);
+          topperGroup.add(topperCore, topperHalo);
+          treeGroup.add(topperGroup);
+
+          // 6 Stardust Butterflies around the tree
+          const butterflySpecs = [
+            { col: '#93c5fd', scale: 1.0, pos: new THREE.Vector3(-2.5, 3.3, 0.6), phase: 0.0 },
+            { col: '#a5f3fc', scale: 1.25, pos: new THREE.Vector3(1.9, 3.6, 0.8), phase: 1.1 },
+            { col: '#c4b5fd', scale: 0.9, pos: new THREE.Vector3(-2.8, 1.4, 1.1), phase: 2.2 },
+            { col: '#fde68a', scale: 1.15, pos: new THREE.Vector3(3.1, 2.3, 0.3), phase: 3.1 },
+            { col: '#bfdbfe', scale: 0.85, pos: new THREE.Vector3(1.5, 1.9, 1.3), phase: 4.3 },
+            { col: '#fbcfe8', scale: 0.92, pos: new THREE.Vector3(2.4, 1.2, -0.5), phase: 5.2 }
+          ];
+          butterflySpecs.forEach((b) => createParticleButterfly(b.col, b.scale, b.pos, b.phase, dotTex));
+
+          // Snowman (Right) & Gift Cluster (Left)
+          createSnowman();
+          createLeftGiftCluster();
+
+          // Load cards from Google Sheets
+          loadGoogleSheetsCards();
+        };
+
+        // ---- Load cards from Google Sheets ----
+        const loadGoogleSheetsCards = async () => {
+          try {
+            const cards = await GoogleSheetsModule.fetchCards();
+            if (!cards || cards.length === 0) return;
+
+            for (let i = fallingCards.length - 1; i >= 0; i--) {
+              if (!fallingCards[i].isCustom) {
+                scene.remove(fallingCards[i].mesh);
+                fallingCards[i].mesh.geometry.dispose();
+                fallingCards[i].mesh.material.dispose();
+                fallingCards.splice(i, 1);
+              }
+            }
+
+            const maxCards = IS_MOBILE ? 8 : 12;
+            const cardsToAdd = cards.slice(0, maxCards);
+            
+            cardsToAdd.forEach((cardData) => {
+              createFallingCardMesh(cardData, false);
+            });
+          } catch (error) {
+            console.error('[Tree3D] Error loading Google Sheets cards:', error);
+          }
+        };
+
+        // ---- Mission Visual Animations ----
+        const animateGiftOpen = () => {
+          if (primaryGiftLid && typeof gsap !== 'undefined') {
+            gsap.to(primaryGiftLid.position, { y: 0.48, x: -0.14, duration: 0.65, ease: 'back.out(1.7)' });
+            gsap.to(primaryGiftLid.rotation, { z: -0.58, x: -0.26, duration: 0.65, ease: 'back.out(1.7)' });
+          }
+          if (primaryGiftInnerLight && typeof gsap !== 'undefined') {
+            gsap.to(primaryGiftInnerLight, { intensity: 1.65, duration: 0.55, ease: 'power2.out' });
+          }
+          if (giftClusterGroup) {
+            const origin = giftClusterGroup.position.clone().add(new THREE.Vector3(0, 0.65, 0));
+            spawn3DBurst(origin, 0xffd700, 34, 0.055);
+          }
+          AudioModule.playSparkle();
+        };
+
+        const animateSnowmanGreeting = () => {
+          if (typeof gsap !== 'undefined') {
+            if (snowmanRightArm) {
+              gsap.timeline()
+                .to(snowmanRightArm.rotation, { z: 0.75, duration: 0.25, ease: 'power2.out' })
+                .to(snowmanRightArm.rotation, { z: 0.15, duration: 0.22 })
+                .to(snowmanRightArm.rotation, { z: 0.75, duration: 0.22 })
+                .to(snowmanRightArm.rotation, { z: 0, duration: 0.35, ease: 'power2.inOut' });
+            }
+            if (snowmanHead) {
+              gsap.timeline()
+                .to(snowmanHead.rotation, { z: -0.18, duration: 0.25 })
+                .to(snowmanHead.rotation, { z: 0.14, duration: 0.25 })
+                .to(snowmanHead.rotation, { z: 0, duration: 0.3 });
+            }
+            if (snowmanHat) {
+              gsap.timeline()
+                .to(snowmanHat.position, { y: 0.38, duration: 0.22, ease: 'power2.out' })
+                .to(snowmanHat.position, { y: 0.24, duration: 0.35, ease: 'bounce.out' });
+            }
+          }
+          if (snowmanGroup) {
+            const origin = snowmanGroup.position.clone().add(new THREE.Vector3(0, 1.5, 0.2));
+            spawn3DBurst(origin, 0xe0f2fe, 30, 0.035);
+          }
+          AudioModule.playSnowmanBell();
+        };
+
+        const setMissionCompletionVisuals = (giftDone, snowmanDone) => {
+          if (giftCheckBadge) {
+            if (typeof gsap !== 'undefined') {
+              gsap.to(giftCheckBadge.material, { opacity: giftDone ? 1 : 0, duration: 0.45 });
+            } else {
+              giftCheckBadge.material.opacity = giftDone ? 1 : 0;
+            }
+          }
+          if (snowmanCheckBadge) {
+            if (typeof gsap !== 'undefined') {
+              gsap.to(snowmanCheckBadge.material, { opacity: snowmanDone ? 1 : 0, duration: 0.45 });
+            } else {
+              snowmanCheckBadge.material.opacity = snowmanDone ? 1 : 0;
+            }
+          }
+          if (giftDone && primaryGiftLid) {
+            primaryGiftLid.rotation.z = -0.52;
+            primaryGiftLid.rotation.x = -0.22;
+            primaryGiftLid.position.set(-0.12, 0.45, 0);
+          }
+          if (giftDone && primaryGiftInnerLight) {
+            primaryGiftInnerLight.intensity = 1.35;
+          }
+        };
+
+        // ---- Restore Unlocked State Immediately (on page reload) ----
+        const applyUnlockedInstant = () => {
+          if (topperCore) topperCore.material.opacity = 1;
+          if (topperHalo) {
+            topperHalo.material.opacity = 0.95;
+            topperHalo.scale.set(2.8, 2.8, 1);
+          }
+          if (starPointLight) starPointLight.intensity = 2.6;
+          if (snowReflectLight) snowReflectLight.intensity = 1.3;
+          if (garlandMaterial) garlandMaterial.opacity = 0.85;
+          lightBulbs.forEach((b) => {
+            b.intensity = 1;
+            b.meshMat.opacity = 1;
+            b.haloMat.opacity = 0.88;
+          });
+          butterflies.forEach((bf) => {
+            bf.leftWing.material.opacity = 0.92;
+            bf.rightWing.material.opacity = 0.92;
+          });
+          fallingCards.forEach((c) => {
+            if (!c.isCustom) {
+              c.mesh.visible = true;
+              c.mesh.material.opacity = 0.96;
+            }
+          });
+          EffectsModule.setHeavySnow(true);
+        };
+
+        // ---- 3-Stage Grand Finale Sequence ----
+        const playGrandFinaleSequence = async () => {
+          const dimmer = document.getElementById('finale-dimmer');
+
+          fallingCards.forEach((c) => {
+            if (!c.isCustom) {
+              c.mesh.visible = false;
+              c.mesh.material.opacity = 0;
+              c.mesh.position.y = 5.6 + Math.random() * 4.2;
+            }
+          });
+          lightBulbs.forEach((b) => {
+            b.intensity = 0;
+            b.meshMat.opacity = 0.2;
+            b.haloMat.opacity = 0;
+          });
+          if (garlandMaterial) garlandMaterial.opacity = 0.06;
+          if (topperHalo) {
+            topperHalo.material.opacity = 0.12;
+            topperHalo.scale.set(1.8, 1.8, 1);
+          }
+
+          await loadGoogleSheetsCards();
+
+          // STAGE 1: Ngôi sao thức giấc
+          if (dimmer && typeof gsap !== 'undefined') {
+            gsap.timeline()
+              .to(dimmer, { opacity: 0.55, duration: 0.6, ease: 'power2.inOut' })
+              .to(dimmer, { opacity: 0, duration: 1.1, delay: 0.45, ease: 'power2.out' });
+          }
+
+          setTimeout(() => {
+            AudioModule.playSparkle();
+            spawn3DBurst(new THREE.Vector3(0, 4.78, 0), 0xffd700, 45, 0.03);
+            if (typeof gsap !== 'undefined') {
+              gsap.to(topperCore.material, { opacity: 1, duration: 0.9 });
+              gsap.to(topperHalo.material, { opacity: 0.98, duration: 1.0 });
+              gsap.to(topperHalo.scale, { x: 2.9, y: 2.9, duration: 1.1, ease: 'back.out(1.4)' });
+              gsap.to(starPointLight, { intensity: 2.8, duration: 1.1 });
+            }
+          }, 420);
+
+          // STAGE 2: Thắp sáng từng ngọn đèn từ TRÊN xuống DƯỚI
+          setTimeout(() => {
+            const sortedTopDown = [...lightBulbs].sort((a, b) => b.hNorm - a.hNorm);
+            const totalStaggerMs = 2400;
+
+            sortedTopDown.forEach((bulb, idx) => {
+              const delaySec = (idx / sortedTopDown.length) * (totalStaggerMs / 1000);
+              if (typeof gsap !== 'undefined') {
+                gsap.to(bulb, {
+                  intensity: 1,
+                  duration: 0.55,
+                  delay: delaySec,
+                  ease: 'power2.out'
+                });
+              } else {
+                setTimeout(() => { bulb.intensity = 1; }, delaySec * 1000);
+              }
+            });
+
+            if (typeof gsap !== 'undefined') {
+              gsap.to(garlandMaterial, { opacity: 0.88, duration: 2.4, ease: 'power1.inOut' });
+              gsap.to(snowReflectLight, { intensity: 1.35, duration: 2.2, delay: 0.6 });
+              butterflies.forEach((bf) => {
+                gsap.to(bf.leftWing.material, { opacity: 0.95, duration: 1.8, delay: 0.5 });
+                gsap.to(bf.rightWing.material, { opacity: 0.95, duration: 1.8, delay: 0.5 });
+              });
+            }
+            finaleRotating = true;
+            setTimeout(() => { finaleRotating = false; }, 5500);
+          }, 1350);
+
+          // STAGE 3: Thiệp lời chúc rơi xuống & Nhạc Giáng Sinh tự động phát lên
+          setTimeout(() => {
+            fallingCards.forEach((c, idx) => {
+              if (!c.isCustom) {
+                c.mesh.visible = true;
+                if (typeof gsap !== 'undefined') {
+                  gsap.to(c.mesh.material, { opacity: 0.96, duration: 1.1, delay: idx * 0.18 });
+                } else {
+                  c.mesh.material.opacity = 0.96;
+                }
+              }
+            });
+            EffectsModule.setHeavySnow(true);
+            AudioModule.playFinaleMusic();
+            showToast('Cây thông đã bừng sáng! Chạm vào những tấm thiệp đang rơi để đọc lời chúc nhé.');
+          }, 4150);
+        };
+
+        // ---- Raycasting Helper ----
+        const getHitTarget = (clientX, clientY) => {
+          if (!renderer || !camera) return null;
+          const rect = renderer.domElement.getBoundingClientRect();
+          pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+          pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+          raycaster.setFromCamera(pointerNDC, camera);
+
+          const visibleCardMeshes = fallingCards.filter((c) => c.mesh.visible).map((c) => c.mesh);
+          const cardHits = raycaster.intersectObjects(visibleCardMeshes, false);
+          if (cardHits.length > 0) {
+            return { type: 'card', cardObj: cardHits[0].object.userData.cardObj };
+          }
+
+          const interactables = [];
+          if (giftClusterGroup) interactables.push(giftClusterGroup);
+          if (snowmanGroup) interactables.push(snowmanGroup);
+          const objHits = raycaster.intersectObjects(interactables, true);
+          for (let i = 0; i < objHits.length; i++) {
+            const t = objHits[i].object.userData.interactType;
+            if (t === 'gift' || t === 'snowman') {
+              return { type: t };
+            }
+          }
+          return null;
+        };
+
+        // ---- Tooltip Helper ----
+        const updateHoverUI = (hit, clientX, clientY) => {
+          const tooltip = document.getElementById('hover-tooltip');
+          const stage = document.getElementById('tree-stage');
+
+          hoveredType = hit ? hit.type : null;
+          hoveredCardObj = hit && hit.type === 'card' ? hit.cardObj : null;
+
+          if (stage) {
+            stage.style.cursor = hit ? 'pointer' : (isDragging ? 'grabbing' : 'grab');
+          }
+
+          if (!tooltip) return;
+          if (!hit) {
+            tooltip.classList.add('hidden');
+            return;
+          }
+
+          let msg = '';
+          if (hit.type === 'gift') {
+            msg = 'Một món quà nhỏ đang chờ bạn khám phá. Hãy chạm để mở nhé!';
+          } else if (hit.type === 'snowman') {
+            msg = 'Người tuyết đang đợi một lời chào từ bạn!';
+          } else if (hit.type === 'card') {
+            msg = 'Chạm để mở thiệp chúc mừng';
+          }
+
+          tooltip.textContent = msg;
+          tooltip.classList.remove('hidden');
+          const x = Math.min(Math.max(clientX, 130), window.innerWidth - 130);
+          const y = Math.max(clientY - 46, 68);
+          tooltip.style.left = `${x}px`;
+          tooltip.style.top = `${y}px`;
+          tooltip.style.transform = 'translate(-50%, -100%)';
+        };
+
+        // ---- Orbit & Pointer Controls ----
+        const setupControls = () => {
+          const dom = renderer.domElement;
+
+          const handleTapClick = (clientX, clientY) => {
+            const hit = getHitTarget(clientX, clientY);
+            if (!hit) return;
+
+            AudioModule.unlock();
+
+            if (hit.type === 'gift' && typeof onGiftClickCb === 'function') {
+              onGiftClickCb();
+            } else if (hit.type === 'snowman' && typeof onSnowmanClickCb === 'function') {
+              onSnowmanClickCb();
+            } else if (hit.type === 'card' && hit.cardObj) {
+              pausedCardObj = hit.cardObj;
+              GreetingCardsModule.openCard(hit.cardObj.cardData, () => {
+                pausedCardObj = null;
+              });
+            }
+          };
+
+          dom.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            dragDistance = 0;
+            pointerDownX = lastPointerX = e.clientX;
+            pointerDownY = lastPointerY = e.clientY;
+          });
+
+          window.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+              const dx = e.clientX - lastPointerX;
+              const dy = e.clientY - lastPointerY;
+              dragDistance += Math.hypot(dx, dy);
+              orbitTheta -= dx * 0.0075;
+              orbitPhi = Math.min(Math.max(orbitPhi - dy * 0.006, 0.45), Math.PI * 0.56);
+              lastPointerX = e.clientX;
+              lastPointerY = e.clientY;
+              updateHoverUI(null, e.clientX, e.clientY);
+            } else {
+              const hit = getHitTarget(e.clientX, e.clientY);
+              updateHoverUI(hit, e.clientX, e.clientY);
+            }
+          });
+
+          window.addEventListener('mouseup', (e) => {
+            if (!isDragging) return;
+            isDragging = false;
+            if (dragDistance < 6) {
+              handleTapClick(e.clientX, e.clientY);
+            }
+          });
+
+          dom.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            orbitRadius = Math.min(Math.max(orbitRadius + e.deltaY * 0.006, 5.2), 14.5);
+          }, { passive: false });
+
+          dom.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+              isDragging = true;
+              dragDistance = 0;
+              pointerDownX = lastPointerX = e.touches[0].clientX;
+              pointerDownY = lastPointerY = e.touches[0].clientY;
+            } else if (e.touches.length === 2) {
+              isDragging = false;
+              const dx = e.touches[0].clientX - e.touches[1].clientX;
+              const dy = e.touches[0].clientY - e.touches[1].clientY;
+              pinchStartDist = Math.hypot(dx, dy);
+              pinchStartRadius = orbitRadius;
+            }
+          }, { passive: true });
+
+          dom.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 1 && isDragging) {
+              const dx = e.touches[0].clientX - lastPointerX;
+              const dy = e.touches[0].clientY - lastPointerY;
+              dragDistance += Math.hypot(dx, dy);
+              orbitTheta -= dx * 0.0085;
+              orbitPhi = Math.min(Math.max(orbitPhi - dy * 0.0065, 0.45), Math.PI * 0.56);
+              lastPointerX = e.touches[0].clientX;
+              lastPointerY = e.touches[0].clientY;
+            } else if (e.touches.length === 2 && pinchStartDist > 0) {
+              const dx = e.touches[0].clientX - e.touches[1].clientX;
+              const dy = e.touches[0].clientY - e.touches[1].clientY;
+              const dist = Math.hypot(dx, dy);
+              const scale = pinchStartDist / Math.max(dist, 1);
+              orbitRadius = Math.min(Math.max(pinchStartRadius * scale, 5.2), 14.5);
+            }
+          }, { passive: true });
+
+          dom.addEventListener('touchend', (e) => {
+            if (isDragging && dragDistance < 10 && e.changedTouches.length > 0) {
+              const t = e.changedTouches[0];
+              handleTapClick(t.clientX, t.clientY);
+            }
+            isDragging = false;
+          });
+        };
+
+        // ---- Animation Loop ----
+        const clock = new THREE.Clock();
+        const animate = () => {
+          requestAnimationFrame(animate);
+          if (!renderer || !scene || !camera) return;
+
+          const t = clock.getElapsedTime();
+
+          if (!isDragging && !PREFERS_REDUCED) {
+            orbitTheta += finaleRotating ? 0.016 : autoRotateSpeed;
+          }
+
+          const breathY = PREFERS_REDUCED ? 0 : Math.sin(t * 0.6) * 0.08;
+          camera.position.x = orbitRadius * Math.sin(orbitPhi) * Math.sin(orbitTheta);
+          camera.position.y = targetLookAt.y + orbitRadius * Math.cos(orbitPhi) + breathY;
+          camera.position.z = orbitRadius * Math.sin(orbitPhi) * Math.cos(orbitTheta);
+          camera.lookAt(targetLookAt);
+
+          if (topperCore) {
+            topperCore.rotation.y = t * 0.9;
+          }
+
+          for (let i = 0; i < lightBulbs.length; i++) {
+            const b = lightBulbs[i];
+            if (b.intensity > 0.01) {
+              const twinkle = 0.72 + 0.28 * Math.sin(t * b.twinkleSpeed + b.phase);
+              b.meshMat.opacity = 0.22 + 0.78 * b.intensity * twinkle;
+              b.haloMat.opacity = 0.85 * b.intensity * twinkle;
+              const s = 0.34 + 0.14 * b.intensity * twinkle;
+              b.halo.scale.set(s, s, 1);
+            }
+          }
+
+          for (let i = 0; i < butterflies.length; i++) {
+            const bf = butterflies[i];
+            const flap = Math.sin(t * bf.flapSpeed + bf.phase) * 0.65;
+            bf.leftWing.rotation.y = flap;
+            bf.rightWing.rotation.y = -flap;
+            bf.group.position.y = bf.basePos.y + Math.sin(t * 1.1 + bf.phase) * 0.18;
+            bf.group.position.x = bf.basePos.x + Math.cos(t * 0.7 + bf.phase) * 0.12;
+          }
+
+          if (giftClusterGroup) {
+            const targetY = hoveredType === 'gift' ? -0.82 : -0.95;
+            giftClusterGroup.position.y += (targetY - giftClusterGroup.position.y) * 0.12;
+            const targetEmissive = hoveredType === 'gift' ? 0.38 : 0.08;
+            giftGlowMeshes.forEach((m) => {
+              m.emissiveIntensity += (targetEmissive - m.emissiveIntensity) * 0.12;
+            });
+          }
+
+          if (snowmanGroup && snowmanGlowMat) {
+            const targetEmissive = hoveredType === 'snowman' ? 0.35 : 0.06;
+            snowmanGlowMat.emissiveIntensity += (targetEmissive - snowmanGlowMat.emissiveIntensity) * 0.12;
+            snowmanGroup.rotation.z = Math.sin(t * 1.5) * 0.025;
+          }
+
+          for (let i = 0; i < fallingCards.length; i++) {
+            const c = fallingCards[i];
+            if (!c.mesh.visible) continue;
+
+            const isHovered = hoveredCardObj === c;
+            const isPaused = pausedCardObj === c;
+
+            const targetScale = isHovered ? 1.24 : 1.0;
+            c.mesh.scale.x += (targetScale - c.mesh.scale.x) * 0.12;
+            c.mesh.scale.y += (targetScale - c.mesh.scale.y) * 0.12;
+
+            if (!isHovered && !isPaused && !PREFERS_REDUCED) {
+              c.mesh.position.y -= c.fallSpeed;
+              c.mesh.position.x = Math.cos(c.angle) * c.baseRadius + Math.sin(t * c.swaySpeed + c.phase) * c.swayAmp;
+              c.mesh.position.z = Math.sin(c.angle) * c.baseRadius + Math.cos(t * c.swaySpeed * 0.8 + c.phase) * c.swayAmp;
+              c.mesh.rotation.y += c.rotSpeedY;
+              c.mesh.rotation.z = Math.sin(t * c.swaySpeed + c.phase) * 0.16;
+
+              if (c.mesh.position.y < -1.2) {
+                c.mesh.position.y = 6.2 + Math.random() * 2.5;
+                c.angle = Math.random() * Math.PI * 2;
+              }
+            }
+          }
+
+          for (let i = burstParticles.length - 1; i >= 0; i--) {
+            const bp = burstParticles[i];
+            bp.life -= 0.018;
+            if (bp.life <= 0) {
+              treeGroup.remove(bp.pts);
+              bp.pts.geometry.dispose();
+              bp.pts.material.dispose();
+              burstParticles.splice(i, 1);
+              continue;
+            }
+            const posAttr = bp.pts.geometry.getAttribute('position');
+            for (let j = 0; j < bp.velocities.length; j++) {
+              const v = bp.velocities[j];
+              posAttr.setXYZ(
+                j,
+                posAttr.getX(j) + v.x,
+                posAttr.getY(j) + v.y,
+                posAttr.getZ(j) + v.z
+              );
+              v.y -= 0.0012;
+            }
+            posAttr.needsUpdate = true;
+            bp.pts.material.opacity = bp.life;
+          }
+
+          renderer.render(scene, camera);
+        };
+
+        const handleResize = () => {
+          if (!renderer || !camera) return;
+          const stage = document.getElementById('tree-stage');
+          const w = stage ? stage.clientWidth : window.innerWidth;
+          const h = stage ? stage.clientHeight : window.innerHeight;
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        };
+
+        const init = ({ onGiftClick, onSnowmanClick }) => {
+          onGiftClickCb = onGiftClick;
+          onSnowmanClickCb = onSnowmanClick;
+
+          const canvas = document.getElementById('tree-canvas');
+          const fallback = document.getElementById('webgl-fallback');
+          if (!canvas || typeof THREE === 'undefined') {
+            if (fallback) fallback.classList.remove('hidden');
+            return false;
+          }
+
+          try {
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+          } catch (_) {
+            if (fallback) fallback.classList.remove('hidden');
+            return false;
+          }
+
+          scene = new THREE.Scene();
+          camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+
+          ambientLight = new THREE.AmbientLight(0x9ec5fe, 0.65);
+          scene.add(ambientLight);
+
+          const dirLight = new THREE.DirectionalLight(0xfff5e0, 0.75);
+          dirLight.position.set(4, 8, 6);
+          scene.add(dirLight);
+
+          starPointLight = new THREE.PointLight(0xffd700, 0.25, 14);
+          starPointLight.position.set(0, 4.78, 0);
+          scene.add(starPointLight);
+
+          snowReflectLight = new THREE.PointLight(0xffe9a8, 0.15, 10);
+          snowReflectLight.position.set(0, 0.6, 1.5);
+          scene.add(snowReflectLight);
+
+          giftSpotLight = new THREE.PointLight(0xffd99b, 0.45, 6);
+          giftSpotLight.position.set(-2.3, 1.2, 1.6);
+          scene.add(giftSpotLight);
+
+          buildScene();
+          setupControls();
+          window.addEventListener('resize', handleResize);
+          animate();
+          return true;
+        };
+
+        return {
+          init,
+          animateGiftOpen,
+          animateSnowmanGreeting,
+          setMissionCompletionVisuals,
+          playGrandFinaleSequence,
+          applyUnlockedInstant,
+          addCustomFallingCard
+        };
+      })();
+
+      // =========================================================
+      // MODULE: SEND WISH
+      // =========================================================
+      const SendWishModule = (() => {
+        const STORAGE_KEY = 'cw_custom_wishes_v1';
+        const GOOGLE_FORM_CONFIG = {
+          actionUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSdYN_DnAUPHmQImi2hNYZzR7DVnorGO-WGAnLWkXGpOzyS42w/formResponse',
+          entries: {
+            recipient: 'entry.1443296772',
+            message: 'entry.808876084',
+            theme: 'entry.832258462'
+          },
+          themeMap: {
+            red: 'Đỏ Noel',
+            green: 'Xanh thông',
+            gold: 'Vàng kim',
+            white: 'Tuyết trắng'
+          }
+        };
+
+        let selectedTheme = 'red';
+        let customWishes = [];
+
+        const isGoogleFormConfigured = () => {
+          return (
+            GOOGLE_FORM_CONFIG.actionUrl &&
+            !GOOGLE_FORM_CONFIG.actionUrl.includes('YOUR_FORM_ID') &&
+            !GOOGLE_FORM_CONFIG.entries.recipient.includes('00000000')
+          );
+        };
+
+        const submitToGoogleForm = ({ recipient, message, theme }) => {
+          const mappedTheme = GOOGLE_FORM_CONFIG.themeMap[theme] || 'Đỏ Noel';
+
+          if (!isGoogleFormConfigured()) {
+            return Promise.resolve({ sent: false, reason: 'not_configured' });
+          }
+
+          return new Promise((resolve) => {
+            try {
+              const params = new URLSearchParams();
+              params.append(GOOGLE_FORM_CONFIG.entries.recipient, recipient);
+              params.append(GOOGLE_FORM_CONFIG.entries.message, message);
+              params.append(GOOGLE_FORM_CONFIG.entries.theme, mappedTheme);
+              params.append(`${GOOGLE_FORM_CONFIG.entries.theme}_sentinel`, '');
+              params.append('fvv', '1');
+              params.append('pageHistory', '0');
+
+              fetch(GOOGLE_FORM_CONFIG.actionUrl, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: {
+                  'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+                },
+                body: params.toString()
+              })
+                .then(() => resolve({ sent: true }))
+                .catch(() => {
+                  const iframeName = 'cw_google_form_iframe';
+                  let iframe = document.getElementById(iframeName);
+                  if (!iframe) {
+                    iframe = document.createElement('iframe');
+                    iframe.id = iframeName;
+                    iframe.name = iframeName;
+                    iframe.style.display = 'none';
+                    document.body.appendChild(iframe);
+                  }
+
+                  const hiddenForm = document.createElement('form');
+                  hiddenForm.method = 'POST';
+                  hiddenForm.action = GOOGLE_FORM_CONFIG.actionUrl;
+                  hiddenForm.target = iframeName;
+                  hiddenForm.acceptCharset = 'UTF-8';
+                  hiddenForm.style.display = 'none';
+
+                  params.forEach((value, key) => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = key;
+                    input.value = value;
+                    hiddenForm.appendChild(input);
+                  });
+
+                  document.body.appendChild(hiddenForm);
+                  hiddenForm.submit();
+                  setTimeout(() => {
+                    hiddenForm.remove();
+                    resolve({ sent: true });
+                  }, 300);
+                });
+            } catch (err) {
+              console.error('[Google Form] Lỗi khi gửi lời chúc:', err);
+              resolve({ sent: false, reason: 'network_error' });
+            }
+          });
+        };
+
+        const loadWishes = () => {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            customWishes = raw ? JSON.parse(raw) : [];
+          } catch (_) {
+            customWishes = [];
+          }
+        };
+
+        const saveWishes = () => {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(customWishes));
+          } catch (_) {}
+        };
+
+        const renderSentList = () => {
+          const section = document.getElementById('sent-wishes-section');
+          const list = document.getElementById('sent-wishes-list');
+          if (!section || !list) return;
+
+          if (!customWishes.length) {
+            section.classList.add('hidden');
+            return;
+          }
+
+          section.classList.remove('hidden');
+          list.innerHTML = '';
+
+          customWishes.slice().reverse().forEach((wish) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'w-full text-left rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 px-3.5 py-2.5 transition cursor-pointer';
+
+            const header = document.createElement('div');
+            header.className = 'flex items-center justify-between gap-2 text-xs text-amber-200 font-medium mb-0.5';
+            header.textContent = `Gửi đến ${wish.recipient}`;
+
+            const snippet = document.createElement('p');
+            snippet.className = 'text-xs text-blue-100/75 line-clamp-2';
+            snippet.textContent = wish.message;
+
+            btn.appendChild(header);
+            btn.appendChild(snippet);
+            btn.addEventListener('click', () => {
+              closeModal();
+              GreetingCardsModule.openCard({
+                title: `Gửi ${wish.recipient}`,
+                subtitle: 'Lời Chúc Giáng Sinh',
+                theme: wish.theme,
+                message: wish.message
+              });
+            });
+            list.appendChild(btn);
+          });
+        };
+
+        const openModal = () => {
+          const modal = document.getElementById('send-wish-modal');
+          if (!modal) return;
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+          renderSentList();
+        };
+
+        const closeModal = () => {
+          const modal = document.getElementById('send-wish-modal');
+          if (!modal) return;
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        };
+
+        const init = () => {
+          loadWishes();
+
+          customWishes.forEach((wish) => {
+            Tree3DModule.addCustomFallingCard({
+              title: `Gửi ${wish.recipient}`,
+              subtitle: 'Lời Chúc Giáng Sinh',
+              theme: wish.theme,
+              message: wish.message
+            });
+          });
+
+          const openBtn = document.getElementById('open-send-wish-btn');
+          const closeBtn = document.getElementById('close-send-wish-btn');
+          const modal = document.getElementById('send-wish-modal');
+          const form = document.getElementById('send-wish-form');
+          const recipientInput = document.getElementById('wish-recipient');
+          const messageInput = document.getElementById('wish-message');
+          const copyBtn = document.getElementById('copy-custom-wish-btn');
+          const themeBtns = document.querySelectorAll('[data-wish-theme]');
+          const submitBtn = document.getElementById('submit-wish-btn');
+          const submitLabel = document.getElementById('submit-wish-btn-label');
+
+          if (openBtn) openBtn.addEventListener('click', openModal);
+          if (closeBtn) closeBtn.addEventListener('click', closeModal);
+          if (modal) {
+            modal.addEventListener('click', (e) => {
+              if (e.target === modal) closeModal();
+            });
+          }
+
+          themeBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+              selectedTheme = btn.getAttribute('data-wish-theme') || 'red';
+              themeBtns.forEach((b) => b.classList.remove('ring-2', 'ring-amber-300'));
+              btn.classList.add('ring-2', 'ring-amber-300');
+            });
+          });
+
+          if (copyBtn) {
+            copyBtn.addEventListener('click', () => {
+              const recipient = (recipientInput?.value || '').trim() || 'Chánh Tâm';
+              const msg = (messageInput?.value || '').trim();
+              if (!msg) {
+                showToast('Hãy nhập nội dung lời chúc trước khi sao chép nhé!');
+                return;
+              }
+              const fullText = `Gửi ${recipient},\n\n${msg}\n\n— Chúc Giáng Sinh An Lành & Năm Mới Hạnh Phúc!`;
+              const ta = document.createElement('textarea');
+              ta.value = fullText;
+              ta.style.position = 'fixed';
+              ta.style.opacity = '0';
+              document.body.appendChild(ta);
+              ta.select();
+              try {
+                document.execCommand('copy');
+                showToast('Đã sao chép lời chúc!');
+              } catch (_) {}
+              document.body.removeChild(ta);
+            });
+          }
+
+          if (form) {
+            form.addEventListener('submit', async (e) => {
+              e.preventDefault();
+              const recipient = (recipientInput?.value || '').trim() || 'Chánh Tâm';
+              const msg = (messageInput?.value || '').trim();
+              if (!msg) {
+                showToast('Hãy nhập nội dung lời chúc trước nhé!');
+                return;
+              }
+
+              if (submitBtn) submitBtn.disabled = true;
+              if (submitLabel) submitLabel.textContent = 'Đang gửi...';
+
+              await submitToGoogleForm({ recipient, message: msg, theme: selectedTheme });
+
+              const newWish = {
+                id: `wish_${Date.now()}`,
+                recipient,
+                message: msg,
+                theme: selectedTheme,
+                createdAt: new Date().toISOString()
+              };
+              customWishes.push(newWish);
+              saveWishes();
+              renderSentList();
+
+              Tree3DModule.addCustomFallingCard({
+                title: `Gửi ${recipient}`,
+                subtitle: 'Lời Chúc Giáng Sinh',
+                theme: selectedTheme,
+                message: msg
+              });
+
+              if (messageInput) messageInput.value = '';
+              if (submitBtn) submitBtn.disabled = false;
+              if (submitLabel) submitLabel.textContent = 'Thả thiệp lên bầu trời';
+
+              closeModal();
+              AudioModule.playSparkle();
+              showToast(`Đã gửi lời chúc đến ${recipient} và thả thiệp lên bầu trời!`);
+            });
+          }
+        };
+
+        return { init };
+      })();
+
+      // =========================================================
+      // MODULE: MANUAL CSV IMPORT (for file:// protocol)
+      // =========================================================
+      const ManualCSVModule = (() => {
+        const STORAGE_KEY = 'cw_manual_csv_v1';
+
+        const saveCSV = (csvText) => {
+          try {
+            localStorage.setItem(STORAGE_KEY, csvText);
+            return true;
+          } catch (e) {
+            return false;
+          }
+        };
+
+        const loadCSV = () => {
+          try {
+            return localStorage.getItem(STORAGE_KEY) || '';
+          } catch (e) {
+            return '';
+          }
+        };
+
+        const parseAndStore = (csvText) => {
+          let cards = [];
+          try {
+            const rows = [];
+            let current = '';
+            let inQuotes = false;
+            let row = [];
+            for (let i = 0; i < csvText.length; i++) {
+              const char = csvText[i];
+              const nextChar = csvText[i + 1];
+              if (char === '"') {
+                if (inQuotes && nextChar === '"') {
+                  current += '"';
+                  i++;
+                } else {
+                  inQuotes = !inQuotes;
+                }
+              } else if (char === ',' && !inQuotes) {
+                row.push(current);
+                current = '';
+              } else if ((char === '\n' || char === '\r') && !inQuotes) {
+                row.push(current);
+                rows.push(row);
+                row = [];
+                current = '';
+                if (char === '\r' && nextChar === '\n') i++;
+              } else {
+                current += char;
+              }
+            }
+            if (current || row.length > 0) {
+              row.push(current);
+              rows.push(row);
+            }
+
+            if (rows.length < 2) return [];
+
+            const headers = rows[0].map(h => h.trim().toLowerCase());
+            const colIdx = {
+              timestamp: headers.findIndex(h => h.includes('thời gian') || h.includes('time') || h.includes('timestamp') || h === 'a'),
+              recipient: headers.findIndex(h => h.includes('người nhận') || h.includes('recipient') || h === 'b'),
+              message: headers.findIndex(h => h.includes('lời chúc') || h.includes('message') || h.includes('wish') || h === 'c'),
+              theme: headers.findIndex(h => h.includes('mẫu thiệp') || h.includes('theme') || h.includes('template') || h === 'd')
+            };
+
+            const THEME_MAP = {
+              'đỏ noel': 'red', 'xanh thông': 'green', 'vàng kim': 'gold', 'tuyết trắng': 'white',
+              'red': 'red', 'green': 'green', 'gold': 'gold', 'white': 'white'
+            };
+
+            for (let i = 1; i < rows.length; i++) {
+              const rowData = rows[i];
+              if (!rowData || rowData.length === 0) continue;
+              const recipient = (rowData[colIdx.recipient] || 'Bạn').trim();
+              const message = (rowData[colIdx.message] || '').trim();
+              const themeRaw = (rowData[colIdx.theme] || '').toLowerCase().trim();
+              if (!message) continue;
+              const theme = THEME_MAP[themeRaw] || 'red';
+              cards.push({
+                id: `manual_${Date.now()}_${i}`,
+                title: `Gửi ${recipient}`,
+                subtitle: 'Lời Chúc Giáng Sinh',
+                theme: theme,
+                message: message,
+                recipient: recipient,
+                timestamp: (rowData[colIdx.timestamp] || '').trim()
+              });
+            }
+          } catch (e) {
+            console.error('[ManualCSV] Parse error:', e);
+          }
+          return cards;
+        };
+
+        const showModal = () => {
+          const modal = document.getElementById('manual-csv-modal');
+          const textarea = document.getElementById('manual-csv-textarea');
+          if (!modal || !textarea) return;
+          textarea.value = loadCSV();
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        };
+
+        const hideModal = () => {
+          const modal = document.getElementById('manual-csv-modal');
+          if (!modal) return;
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        };
+
+        const init = () => {
+          const modalHTML = `
+            <div id="manual-csv-modal" class="fixed inset-0 z-60 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+              <div class="relative w-full max-w-2xl max-h-[80vh] rounded-3xl bg-[#0b1c36]/95 border border-amber-300/35 shadow-2xl p-6 text-white overflow-hidden flex flex-col">
+                <button id="close-manual-csv-btn" type="button" aria-label="Đóng"
+                  class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition cursor-pointer">
+                  <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+                <h2 class="font-display text-xl text-amber-200 mb-4">Nhập CSV thủ công</h2>
+                <p class="text-xs text-blue-100/75 mb-4">
+                  Dán nội dung CSV từ Google Sheets (File → Download → CSV). Cột: Thời gian, Người nhận, Lời chúc, Mẫu thiệp
+                </p>
+                <textarea id="manual-csv-textarea" rows="10" 
+                  class="w-full rounded-xl bg-white/5 border border-white/15 px-3 py-2.5 text-sm text-white placeholder-white/40 focus:outline-none focus:border-amber-300/70 resize-none font-mono text-xs"
+                  placeholder="Thời gian gửi,Người nhận,Lời chúc,Mẫu thiệp&#10;2024-12-20 10:00,Nguyễn Văn A,Chúc Giáng Sinh an lành!,Đỏ Noel"></textarea>
+                <div class="flex flex-col sm:flex-row gap-2.5 mt-4 pt-4 border-t border-white/10">
+                  <button id="manual-csv-save-btn" type="button"
+                    class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#071426] font-semibold text-sm shadow-lg hover:brightness-110 transition cursor-pointer">
+                    Lưu và áp dụng
+                  </button>
+                  <button id="manual-csv-cancel-btn" type="button"
+                    class="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition cursor-pointer">
+                    Hủy
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+          document.body.insertAdjacentHTML('beforeend', modalHTML);
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+
+          const modal = document.getElementById('manual-csv-modal');
+          const saveBtn = document.getElementById('manual-csv-save-btn');
+          const cancelBtn = document.getElementById('manual-csv-cancel-btn');
+          const closeBtn = document.getElementById('close-manual-csv-btn');
+          const textarea = document.getElementById('manual-csv-textarea');
+          const manualBtn = document.getElementById('manual-csv-btn');
+
+          if (manualBtn) manualBtn.addEventListener('click', showModal);
+          if (closeBtn) closeBtn.addEventListener('click', hideModal);
+          if (cancelBtn) cancelBtn.addEventListener('click', hideModal);
+          if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) hideModal(); });
+
+          if (saveBtn) {
+            saveBtn.addEventListener('click', () => {
+              const csvText = textarea.value.trim();
+              if (!csvText) {
+                showToast('Vui lòng nhập nội dung CSV!');
+                return;
+              }
+              const cards = parseAndStore(csvText);
+              if (cards.length === 0) {
+                showToast('Không parse được dữ liệu. Kiểm tra format CSV.');
+                return;
+              }
+              saveCSV(csvText);
+              if (GoogleSheetsModule) {
+                GoogleSheetsModule._setManualCards(cards);
+              }
+              hideModal();
+              showToast(`Đã nhập ${cards.length} lời chúc từ CSV thủ công!`);
+              if (Tree3DModule && Tree3DModule.playGrandFinaleSequence) {
+                Tree3DModule.playGrandFinaleSequence();
+              }
+            });
+          }
+        };
+
+        let manualCardsOverride = null;
+        const setManualCards = (cards) => { manualCardsOverride = cards; };
+        const getManualCards = () => manualCardsOverride;
+
+        return { init, showModal, parseAndStore, setManualCards, getManualCards };
+      })();
+
+      // =========================================================
+      // MAIN APP CONTROLLER (2 Missions + Unlock Tree + Finale)
+      // =========================================================
+      const MainApp = (() => {
+        let state = StorageModule.load();
+        let activeMissionKey = null;
+
+        const MISSION_CONTENT = {
+          gift: {
+            icon: '🎁',
+            tag: 'Nhiệm vụ 01 • Open The Gift',
+            title: 'Mở Hộp Quà',
+            body: 'Món quà đẹp nhất không nằm trong chiếc hộp, mà nằm trong những yêu thương chúng ta dành cho nhau.\n\nChúc bạn luôn nhận được thật nhiều điều tốt đẹp trong cuộc sống!'
+          },
+          snowman: {
+            icon: '⛄',
+            tag: 'Nhiệm vụ 02 • Say Hello',
+            title: 'Chào Người Tuyết',
+            body: '🎅 Ho Ho Ho! Xin chào người bạn đáng yêu!\n\nChúc bạn một mùa Giáng Sinh ngập tràn niềm vui, tiền vào như nước, nhan sắc thăng hạng, tình yêu nở rộ, còn muộn phiền thì tự động né xa 3 mét! \n\nVà như lời ca sĩ giấu tên từng hát: “Mùa đông không lạnh” – bởi vì dù nhiệt độ có xuống âm bao nhiêu thì chỉ cần có niềm vui, có yêu thương và có một chiếc ví luôn ấm áp là đủ rồi! \n\nChúc bạn một mùa đông ấm áp từ trái tim đến tận… tài khoản ngân hàng nhé! Ho Ho Ho! 🎁🥰'
+          }
+        };
+
+        const updateProgressHUD = () => {
+          const completedCount = (state.gift ? 1 : 0) + (state.snowman ? 1 : 0);
+          const countEl = document.getElementById('mission-progress-count');
+          const labelEl = document.getElementById('mission-progress-label');
+          const dotGift = document.getElementById('dot-mission-gift');
+          const dotSnowman = document.getElementById('dot-mission-snowman');
+          const replayBtn = document.getElementById('replay-finale-btn');
+          const reloadBtn = document.getElementById('reload-cards-btn');
+          const bottomHint = document.getElementById('bottom-hint-text');
+
+          if (countEl) countEl.textContent = `${completedCount}/2`;
+
+          if (dotGift) {
+            dotGift.className = state.gift
+              ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] transition-all duration-300'
+              : 'w-2.5 h-2.5 rounded-full bg-white/25 transition-all duration-300';
+          }
+          if (dotSnowman) {
+            dotSnowman.className = state.snowman
+              ? 'w-2.5 h-2.5 rounded-full bg-amber-300 shadow-[0_0_8px_#fcd34d] transition-all duration-300'
+              : 'w-2.5 h-2.5 rounded-full bg-white/25 transition-all duration-300';
+          }
+
+          if (completedCount === 0) {
+            if (labelEl) labelEl.textContent = 'Khám phá hộp quà & người tuyết';
+            if (bottomHint) bottomHint.textContent = 'Xoay 360° • Chạm vào hộp quà & người tuyết để thắp sáng cây thông';
+          } else if (completedCount === 1) {
+            const remaining = state.gift ? 'Chào người tuyết bên phải' : 'Mở hộp quà bên trái';
+            if (labelEl) labelEl.textContent = `Còn 1 nhiệm vụ: ${remaining}`;
+            if (bottomHint) bottomHint.textContent = `Tuyệt vời! Hãy ${remaining.toLowerCase()} để cây thông bừng sáng`;
+          } else {
+            if (labelEl) labelEl.textContent = 'Cây thông đã bừng sáng!';
+            if (bottomHint) bottomHint.textContent = 'Chạm vào những tấm thiệp đang rơi để mở lời chúc Giáng Sinh';
+          }
+
+          if (replayBtn) {
+            if (state.unlocked) {
+              replayBtn.classList.remove('hidden');
+              replayBtn.classList.add('inline-flex');
+            } else {
+              replayBtn.classList.add('hidden');
+              replayBtn.classList.remove('inline-flex');
+            }
+          }
+
+          if (reloadBtn) {
+            if (state.unlocked) {
+              reloadBtn.classList.remove('hidden');
+              reloadBtn.classList.add('inline-flex');
+            } else {
+              reloadBtn.classList.add('hidden');
+              reloadBtn.classList.remove('inline-flex');
+            }
+          }
+
+          Tree3DModule.setMissionCompletionVisuals(state.gift, state.snowman);
+        };
+
+        const openMissionModal = (missionKey) => {
+          activeMissionKey = missionKey;
+          const info = MISSION_CONTENT[missionKey];
+          const modal = document.getElementById('mission-modal');
+          const iconEl = document.getElementById('mission-modal-icon');
+          const tagEl = document.getElementById('mission-modal-tag');
+          const titleEl = document.getElementById('mission-modal-title');
+          const bodyEl = document.getElementById('mission-modal-body');
+          const btnEl = document.getElementById('mission-complete-btn');
+
+          if (!modal || !info) return;
+          if (iconEl) iconEl.textContent = info.icon;
+          if (tagEl) tagEl.textContent = info.tag;
+          if (titleEl) titleEl.textContent = info.title;
+          if (bodyEl) bodyEl.textContent = info.body;
+
+          const alreadyDone = Boolean(state[missionKey]);
+          if (btnEl) {
+            btnEl.textContent = alreadyDone ? 'Đã hoàn thành ✓' : 'Hoàn thành';
+            btnEl.disabled = alreadyDone;
+            btnEl.className = alreadyDone
+              ? 'w-full py-3 px-6 rounded-2xl bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 font-semibold text-sm sm:text-base cursor-default'
+              : 'w-full py-3 px-6 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#071426] font-semibold text-sm sm:text-base shadow-lg hover:brightness-110 active:scale-[0.98] transition cursor-pointer';
+          }
+
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        };
+
+        const closeMissionModal = () => {
+          const modal = document.getElementById('mission-modal');
+          if (!modal) return;
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          activeMissionKey = null;
+        };
+
+        const handleCompleteActiveMission = () => {
+          if (!activeMissionKey || state[activeMissionKey]) return;
+
+          AudioModule.unlock();
+          state[activeMissionKey] = true;
+          const justUnlockedAll = state.gift && state.snowman && !state.unlocked;
+          if (justUnlockedAll) {
+            state.unlocked = true;
+          }
+
+          StorageModule.save(state);
+          updateProgressHUD();
+          closeMissionModal();
+          AudioModule.playSparkle();
+
+          if (justUnlockedAll) {
+            showToast('Hoàn thành 2/2 nhiệm vụ! Khoảnh khắc Giáng Sinh diệu kỳ đang bắt đầu...');
+            Tree3DModule.playGrandFinaleSequence();
+          } else {
+            const nextHint = state.gift
+              ? 'Đã hoàn thành 1/2! Hãy chạm vào người tuyết bên phải để gửi lời chào nhé.'
+              : 'Đã hoàn thành 1/2! Hãy chạm vào hộp quà bên trái để khám phá nhé.';
+            showToast(nextHint);
+          }
+        };
+
+        const init = () => {
+          if (typeof lucide !== 'undefined') {
+            lucide.createIcons();
+          }
+
+          EffectsModule.init();
+          GreetingCardsModule.init();
+
+          Tree3DModule.init({
+            onGiftClick: () => {
+              Tree3DModule.animateGiftOpen();
+              setTimeout(() => openMissionModal('gift'), 420);
+            },
+            onSnowmanClick: () => {
+              Tree3DModule.animateSnowmanGreeting();
+              setTimeout(() => openMissionModal('snowman'), 520);
+            }
+          });
+
+          SendWishModule.init();
+
+          const closeMissionBtn = document.getElementById('close-mission-modal-btn');
+          const completeMissionBtn = document.getElementById('mission-complete-btn');
+          const missionModal = document.getElementById('mission-modal');
+          const replayBtn = document.getElementById('replay-finale-btn');
+          const reloadBtn = document.getElementById('reload-cards-btn');
+
+          if (closeMissionBtn) closeMissionBtn.addEventListener('click', closeMissionModal);
+          if (completeMissionBtn) completeMissionBtn.addEventListener('click', handleCompleteActiveMission);
+          if (missionModal) {
+            missionModal.addEventListener('click', (e) => {
+              if (e.target === missionModal) closeMissionModal();
+            });
+          }
+          if (replayBtn) {
+            replayBtn.addEventListener('click', () => {
+              AudioModule.unlock();
+              AudioModule.stopMusic();
+              Tree3DModule.playGrandFinaleSequence();
+            });
+          }
+          if (reloadBtn) {
+            reloadBtn.addEventListener('click', () => {
+              AudioModule.unlock();
+              if (GoogleSheetsModule && typeof GoogleSheetsModule.clearCache === 'function') {
+                GoogleSheetsModule.clearCache();
+              }
+              if (Tree3DModule && typeof Tree3DModule.playGrandFinaleSequence === 'function') {
+                Tree3DModule.playGrandFinaleSequence();
+              }
+              showToast('Đang tải lại dữ liệu...');
+            });
+          }
+
+          updateProgressHUD();
+          if (state.unlocked) {
+            Tree3DModule.applyUnlockedInstant();
+
+            let musicAutoStarted = false;
+            const tryAutoPlayMusic = () => {
+              if (!musicAutoStarted && state.unlocked) {
+                musicAutoStarted = true;
+                AudioModule.playFinaleMusic();
+                window.removeEventListener('pointerdown', tryAutoPlayMusic);
+                window.removeEventListener('touchstart', tryAutoPlayMusic);
+                window.removeEventListener('keydown', tryAutoPlayMusic);
+              }
+            };
+            window.addEventListener('pointerdown', tryAutoPlayMusic, { passive: true, once: true });
+            window.addEventListener('touchstart', tryAutoPlayMusic, { passive: true, once: true });
+            window.addEventListener('keydown', tryAutoPlayMusic, { passive: true, once: true });
+          }
+        };
+
+        return { init };
+      })();
+
+      window.addEventListener('load', () => {
+        MainApp.init();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+        if (e.key.toLowerCase() === 'm') {
+          e.preventDefault();
+          if (AudioModule && typeof AudioModule.playFinaleMusic === 'function') {
+            AudioModule.playFinaleMusic();
+          }
+        } else if (e.key.toLowerCase() === 'u') {
+          e.preventDefault();
+          if (AudioModule && typeof AudioModule.unlock === 'function') {
+            AudioModule.unlock();
+          }
+        } else if (e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          if (AudioModule && typeof AudioModule.stopMusic === 'function') {
+            AudioModule.stopMusic();
+          }
+        } else if (e.key.toLowerCase() === 'r') {
+          e.preventDefault();
+          if (GoogleSheetsModule && typeof GoogleSheetsModule.clearCache === 'function') {
+            GoogleSheetsModule.clearCache();
+            if (Tree3DModule && typeof Tree3DModule.playGrandFinaleSequence === 'function') {
+              Tree3DModule.playGrandFinaleSequence();
+            }
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
