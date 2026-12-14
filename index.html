@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Christmas Wonderland – Giáng Sinh An Lành, Năm Mới Hạnh Phúc</title>
 
   <!-- Google Fonts: Playfair Display, Be Vietnam Pro, Dancing Script -->
@@ -38,7 +38,9 @@
       padding: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
+      overscroll-behavior: none;
       background: radial-gradient(circle at 50% 35%, #0d2240 0%, #071426 65%, #040b16 100%);
       color: var(--snow-white);
       font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
@@ -59,6 +61,7 @@
       inset: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       z-index: 1;
       pointer-events: none;
     }
@@ -68,6 +71,7 @@
       inset: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       z-index: 2;
       touch-action: none;
       cursor: grab;
@@ -175,6 +179,33 @@
       pointer-events: none;
     }
 
+    /* Mobile Safe Area & Touch Ergonomics */
+    .hud-top-safe {
+      top: max(0.75rem, env(safe-area-inset-top));
+      left: max(0.75rem, env(safe-area-inset-left));
+      right: max(0.75rem, env(safe-area-inset-right));
+    }
+
+    .hud-bottom-safe {
+      bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+
+    .toast-bottom-safe {
+      bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 3.25rem);
+    }
+
+    @media (max-width: 639px) {
+      input, textarea, select {
+        font-size: 16px !important; /* Ngăn iOS Safari tự động phóng to khi chạm ô nhập liệu */
+      }
+    }
+
+    @media (max-width: 379px) {
+      .xs-hide-label {
+        display: none;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .flip-card-inner { transition: none; }
       .card-sparkle { animation: none; }
@@ -209,50 +240,59 @@
   <!-- =========================================================
        TOP HUD: Mission Progress (Left) & Send Wish Button (Right)
        ========================================================= -->
-  <div class="fixed top-4 left-4 right-4 z-20 flex items-start justify-between gap-3 pointer-events-none">
+  <div class="fixed hud-top-safe z-20 flex items-start justify-between gap-2 sm:gap-3 pointer-events-none">
     <!-- Left: Compact Mission Progress Pill -->
-    <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
-      <div id="mission-status-pill" class="glass-pill rounded-full px-3.5 py-2 flex items-center gap-2.5 text-xs sm:text-sm">
-        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-300/15 text-amber-300">
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 pointer-events-auto max-w-[60%] sm:max-w-none">
+      <div id="mission-status-pill" class="glass-pill rounded-full min-h-[40px] sm:min-h-[42px] px-3 sm:px-3.5 py-1.5 sm:py-2 flex items-center gap-2 sm:gap-2.5 text-xs sm:text-sm">
+        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-300/15 text-amber-300 shrink-0">
           <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
         </span>
         <div class="flex items-center gap-2">
-          <span id="mission-progress-count" class="font-semibold text-amber-200">0/2</span>
+          <span id="mission-progress-count" class="font-semibold text-amber-200 whitespace-nowrap">0/2</span>
           <span id="mission-progress-label" class="hidden sm:inline text-blue-100/80">Khám phá hộp quà &amp; người tuyết</span>
         </div>
-        <div class="flex items-center gap-1 ml-1">
+        <div class="flex items-center gap-1.5 ml-0.5 sm:ml-1">
           <span id="dot-mission-gift" title="Mở hộp quà" class="w-2.5 h-2.5 rounded-full bg-white/25 transition-all duration-300"></span>
           <span id="dot-mission-snowman" title="Chào người tuyết" class="w-2.5 h-2.5 rounded-full bg-white/25 transition-all duration-300"></span>
         </div>
       </div>
 
       <!-- Replay Finale Button (visible only after 2/2 unlocked) -->
-      <button id="replay-finale-btn" type="button"
-        class="hidden glass-pill hover:bg-amber-300/20 text-amber-200 rounded-full px-3.5 py-2 text-xs font-medium items-center gap-1.5 transition cursor-pointer">
-        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-        <span>Xem lại</span>
+      <button id="replay-finale-btn" type="button" aria-label="Xem lại hiệu ứng"
+        class="hidden glass-pill hover:bg-amber-300/20 active:scale-95 text-amber-200 rounded-full min-h-[40px] px-3 sm:px-3.5 py-2 text-xs font-medium items-center gap-1.5 transition cursor-pointer">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 shrink-0"></i>
+        <span class="xs-hide-label">Xem lại</span>
       </button>
 
       <!-- Reload Cards Button (visible only after 2/2 unlocked) -->
-      <button id="reload-cards-btn" type="button"
-        class="hidden glass-pill hover:bg-blue-300/20 text-blue-200 rounded-full px-3.5 py-2 text-xs font-medium items-center gap-1.5 transition cursor-pointer"
+      <button id="reload-cards-btn" type="button" aria-label="Tải lại thiệp"
+        class="hidden glass-pill hover:bg-blue-300/20 active:scale-95 text-blue-200 rounded-full min-h-[40px] px-3 sm:px-3.5 py-2 text-xs font-medium items-center gap-1.5 transition cursor-pointer"
         title="Tải lại dữ liệu lời chúc">
-        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-        <span>Tải lại thiệp</span>
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 shrink-0"></i>
+        <span class="hidden sm:inline">Tải lại thiệp</span>
+      </button>
+
+      <!-- Music Toggle Button (giúp iOS Safari mở khóa AudioContext trực tiếp qua chạm tay) -->
+      <button id="toggle-music-btn" type="button" aria-label="Bật hoặc tắt nhạc Giáng Sinh"
+        class="glass-pill hover:bg-amber-300/20 active:scale-95 text-amber-200 rounded-full min-h-[40px] px-3 sm:px-3.5 py-2 text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer"
+        title="Bật / Tắt nhạc Giáng Sinh">
+        <i id="music-icon-on" data-lucide="volume-2" class="hidden w-3.5 h-3.5 text-emerald-300 shrink-0"></i>
+        <i id="music-icon-off" data-lucide="volume-x" class="w-3.5 h-3.5 text-amber-300/80 shrink-0"></i>
+        <span id="music-toggle-label" class="xs-hide-label">Bật nhạc</span>
       </button>
     </div>
 
     <!-- Right: Send Wish Button -->
-    <div class="pointer-events-auto">
+    <div class="pointer-events-auto shrink-0">
       <button id="open-send-wish-btn" type="button"
-        class="wish-cta-btn hover:brightness-110 active:scale-95 rounded-full px-4 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer">
-        <span class="relative flex h-2.5 w-2.5 shrink-0">
+        class="wish-cta-btn hover:brightness-110 active:scale-95 rounded-full min-h-[42px] sm:min-h-[44px] px-3.5 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 transition cursor-pointer whitespace-nowrap">
+        <span class="relative flex h-2 w-2 sm:h-2.5 sm:w-2.5 shrink-0">
           <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-600 opacity-75"></span>
-          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-600"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 sm:h-2.5 sm:w-2.5 bg-red-600"></span>
         </span>
-        <i data-lucide="mail-plus" class="w-4 h-4 text-[#071426] stroke-[2.4]"></i>
+        <i data-lucide="mail-plus" class="w-4 h-4 text-[#071426] stroke-[2.4] shrink-0"></i>
         <span>Gửi lời chúc</span>
-        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-red-700"></i>
+        <i data-lucide="sparkles" class="hidden xs:inline-block sm:inline-block w-3.5 h-3.5 text-red-700 shrink-0"></i>
       </button>
     </div>
   </div>
@@ -265,47 +305,47 @@
   </div>
 
   <!-- Bottom Subtle Hint -->
-  <div id="bottom-hint" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-10 pointer-events-none px-4 w-full max-w-md text-center">
-    <div class="inline-flex items-center gap-2 glass-pill rounded-full px-4 py-1.5 text-[11px] sm:text-xs text-blue-100/75">
+  <div id="bottom-hint" class="fixed hud-bottom-safe left-1/2 -translate-x-1/2 z-10 pointer-events-none px-3 sm:px-4 w-full max-w-md text-center">
+    <div class="inline-flex items-center justify-center gap-2 glass-pill rounded-full px-3.5 sm:px-4 py-1.5 text-[11px] sm:text-xs text-blue-100/80 max-w-full">
       <i data-lucide="hand" class="w-3.5 h-3.5 text-amber-300/90 shrink-0"></i>
-      <span id="bottom-hint-text">Xoay 360° • Chạm vào hộp quà &amp; người tuyết để thắp sáng cây thông</span>
+      <span id="bottom-hint-text" class="truncate sm:whitespace-normal">Xoay 360° • Chạm hộp quà &amp; người tuyết để thắp sáng</span>
     </div>
   </div>
 
   <!-- Toast Message -->
   <div id="toast-box"
-    class="fixed bottom-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-300">
-    <div id="toast-text" class="glass-pill border-amber-300/40 rounded-full px-5 py-2.5 text-xs sm:text-sm text-amber-100 shadow-2xl whitespace-nowrap">
+    class="fixed toast-bottom-safe left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-300 max-w-[92vw]">
+    <div id="toast-text" class="glass-pill border-amber-300/40 rounded-2xl sm:rounded-full px-4 sm:px-5 py-2.5 text-xs sm:text-sm text-amber-100 shadow-2xl text-center">
     </div>
   </div>
 
   <!-- =========================================================
        MODAL: NHIỆM VỤ (HỘP QUÀ & NGƯỜI TUYẾT)
        ========================================================= -->
-  <div id="mission-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-md">
-    <div class="relative w-full max-w-md rounded-3xl bg-[#0b1c36]/95 border border-amber-300/35 shadow-2xl p-6 sm:p-7 text-center text-white">
+  <div id="mission-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-3.5 sm:p-4 bg-black/75 backdrop-blur-md">
+    <div class="relative w-full max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain rounded-3xl bg-[#0b1c36]/95 border border-amber-300/35 shadow-2xl p-5 sm:p-7 text-center text-white">
       <button id="close-mission-modal-btn" type="button" aria-label="Đóng thông điệp nhiệm vụ"
-        class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition cursor-pointer">
+        class="absolute top-3.5 right-3.5 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center transition cursor-pointer">
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
 
-      <div id="mission-modal-icon" class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-amber-300/15 border border-amber-300/35 flex items-center justify-center text-3xl shadow-inner">
+      <div id="mission-modal-icon" class="w-14 h-14 sm:w-16 sm:h-16 mx-auto mb-3 sm:mb-4 rounded-2xl bg-amber-300/15 border border-amber-300/35 flex items-center justify-center text-2xl sm:text-3xl shadow-inner">
         🎁
       </div>
 
       <p id="mission-modal-tag" class="text-[11px] uppercase tracking-[0.2em] text-amber-300/90 font-semibold mb-1">
         Nhiệm vụ 01
       </p>
-      <h2 id="mission-modal-title" class="font-display text-2xl text-amber-100 mb-4">
+      <h2 id="mission-modal-title" class="font-display text-xl sm:text-2xl text-amber-100 mb-3 sm:mb-4">
         Mở Hộp Quà
       </h2>
 
-      <div class="rounded-2xl bg-white/5 border border-white/10 p-4 sm:p-5 mb-6">
+      <div class="rounded-2xl bg-white/5 border border-white/10 p-4 sm:p-5 mb-5 sm:mb-6 max-h-[46dvh] overflow-y-auto overscroll-contain text-left sm:text-center">
         <p id="mission-modal-body" class="text-sm sm:text-base text-blue-50/90 leading-relaxed whitespace-pre-line"></p>
       </div>
 
       <button id="mission-complete-btn" type="button"
-        class="w-full py-3 px-6 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#071426] font-semibold text-sm sm:text-base shadow-lg hover:brightness-110 active:scale-[0.98] transition cursor-pointer">
+        class="w-full min-h-[46px] py-3 px-6 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#071426] font-semibold text-sm sm:text-base shadow-lg hover:brightness-110 active:scale-[0.98] transition cursor-pointer">
         Hoàn thành
       </button>
     </div>
@@ -314,49 +354,49 @@
   <!-- =========================================================
        MODAL: THIỆP CHÚC MỪNG LẬT 3D (GREETING CARD)
        ========================================================= -->
-  <div id="card-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+  <div id="card-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-3.5 sm:p-4 bg-black/75 backdrop-blur-md">
     <div class="relative w-full max-w-md flip-perspective">
       <button id="close-card-modal-btn" type="button" aria-label="Đóng thiệp chúc mừng"
-        class="absolute -top-12 right-0 w-10 h-10 rounded-full glass-pill hover:bg-white/20 flex items-center justify-center text-white transition cursor-pointer z-10">
+        class="absolute -top-11 sm:-top-12 right-0 w-10 h-10 rounded-full glass-pill hover:bg-white/20 active:scale-95 flex items-center justify-center text-white transition cursor-pointer z-10">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
 
-      <div id="flip-card-inner" class="flip-card-inner min-h-[380px]">
+      <div id="flip-card-inner" class="flip-card-inner min-h-[340px] sm:min-h-[380px]">
         <!-- Front Face (briefly seen during 3D flip open) -->
         <div id="card-front-face"
-          class="flip-face absolute inset-0 rounded-3xl border-2 border-amber-300/50 bg-[#b82025] shadow-2xl flex flex-col items-center justify-center p-6 text-center">
-          <div class="w-40 h-40 rounded-full bg-white flex items-center justify-center border-4 border-emerald-700/70 shadow-lg mb-4">
-            <span class="text-6xl">🎄</span>
+          class="flip-face absolute inset-0 rounded-3xl border-2 border-amber-300/50 bg-[#b82025] shadow-2xl flex flex-col items-center justify-center p-5 sm:p-6 text-center">
+          <div class="w-32 h-32 sm:w-40 sm:h-40 rounded-full bg-white flex items-center justify-center border-4 border-emerald-700/70 shadow-lg mb-4">
+            <span class="text-5xl sm:text-6xl">🎄</span>
           </div>
-          <p class="font-script text-3xl text-white">Merry Christmas</p>
+          <p class="font-script text-2xl sm:text-3xl text-white">Merry Christmas</p>
         </div>
 
         <!-- Back Face (Full Wish Content) -->
         <div id="card-back-face"
-          class="flip-face flip-back relative rounded-3xl border border-amber-300/45 bg-gradient-to-b from-[#0e2240] via-[#09182e] to-[#071224] shadow-2xl p-6 sm:p-8 text-center overflow-hidden">
+          class="flip-face flip-back relative rounded-3xl border border-amber-300/45 bg-gradient-to-b from-[#0e2240] via-[#09182e] to-[#071224] shadow-2xl p-5 sm:p-8 text-center overflow-hidden max-h-[82dvh] flex flex-col">
           <!-- Decorative sparkles inside modal -->
           <span class="card-sparkle absolute top-5 left-6 text-amber-300/80 text-sm pointer-events-none">✦</span>
           <span class="card-sparkle absolute top-10 right-8 text-amber-200/70 text-xs pointer-events-none" style="animation-delay:0.8s">❄</span>
           <span class="card-sparkle absolute bottom-16 left-8 text-amber-200/60 text-xs pointer-events-none" style="animation-delay:1.5s">❄</span>
           <span class="card-sparkle absolute bottom-20 right-6 text-amber-300/80 text-sm pointer-events-none" style="animation-delay:2.1s">✦</span>
 
-          <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-300/15 border border-amber-300/35 text-2xl mb-3">
+          <div class="inline-flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 mx-auto rounded-full bg-amber-300/15 border border-amber-300/35 text-xl sm:text-2xl mb-2.5 sm:mb-3 shrink-0">
             🎄
           </div>
-          <p id="card-modal-subtitle" class="text-[11px] uppercase tracking-[0.22em] text-amber-300/85 font-medium">
+          <p id="card-modal-subtitle" class="text-[11px] uppercase tracking-[0.22em] text-amber-300/85 font-medium shrink-0">
             Lời Chúc Giáng Sinh
           </p>
-          <h3 id="card-modal-title" class="font-display text-2xl sm:text-3xl text-amber-100 mt-1 mb-5">
+          <h3 id="card-modal-title" class="font-display text-xl sm:text-3xl text-amber-100 mt-1 mb-4 sm:mb-5 shrink-0">
             Merry Christmas
           </h3>
 
-          <div class="rounded-2xl bg-white/5 border border-amber-200/15 p-5 mb-6">
+          <div class="rounded-2xl bg-white/5 border border-amber-200/15 p-4 sm:p-5 mb-5 sm:mb-6 overflow-y-auto overscroll-contain max-h-[45dvh]">
             <p id="card-modal-message" class="text-sm sm:text-base text-blue-50/90 leading-relaxed whitespace-pre-line"></p>
           </div>
 
-          <div class="flex items-center justify-center">
+          <div class="flex items-center justify-center shrink-0">
             <button id="close-card-secondary-btn" type="button"
-              class="w-full py-2.5 px-6 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium transition cursor-pointer">
+              class="w-full min-h-[44px] py-2.5 px-6 rounded-xl bg-white/10 hover:bg-white/20 active:scale-[0.98] text-white text-sm font-medium transition cursor-pointer">
               Đóng
             </button>
           </div>
@@ -369,26 +409,26 @@
        MODAL: GỬI LỜI CHÚC GIÁNG SINH
        (Chỉ có Người nhận gợi ý Chánh Tâm, không có Người gửi & không có gợi ý nhanh)
        ========================================================= -->
-  <div id="send-wish-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md">
-    <div class="relative w-full max-w-lg rounded-3xl bg-[#0b1c36]/95 border border-amber-300/30 shadow-2xl p-6 sm:p-7 text-white max-h-[90vh] overflow-y-auto">
+  <div id="send-wish-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3.5 sm:p-4 bg-black/75 backdrop-blur-md">
+    <div class="relative w-full max-w-lg rounded-3xl bg-[#0b1c36]/95 border border-amber-300/30 shadow-2xl p-5 sm:p-7 text-white max-h-[88dvh] overflow-y-auto overscroll-contain">
       <button id="close-send-wish-btn" type="button" aria-label="Đóng hộp thoại gửi lời chúc"
-        class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition cursor-pointer">
+        class="absolute top-3.5 right-3.5 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center transition cursor-pointer">
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
 
-      <div class="mb-5 pr-8">
-        <h2 class="font-display text-2xl text-amber-200">Gửi Lời Chúc Giáng Sinh</h2>
+      <div class="mb-4 sm:mb-5 pr-9">
+        <h2 class="font-display text-xl sm:text-2xl text-amber-200">Gửi Lời Chúc Giáng Sinh</h2>
         <p class="text-xs sm:text-sm text-blue-100/75 mt-1">Viết lời chúc ấm áp để thả thiệp rơi trên bầu trời đêm.</p>
       </div>
 
-      <form id="send-wish-form" class="space-y-4">
+      <form id="send-wish-form" class="space-y-3.5 sm:space-y-4">
         <!-- Chỉ giữ lại trường Người nhận với gợi ý Chánh Tâm -->
         <div>
           <label for="wish-recipient" class="block text-xs uppercase tracking-wider text-amber-200/85 mb-1.5">
             Người nhận
           </label>
           <input id="wish-recipient" type="text" maxlength="60" placeholder="Chánh Tâm"
-            class="w-full rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-white/45 focus:outline-none focus:border-amber-300/70" />
+            class="w-full min-h-[44px] rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-white/45 focus:outline-none focus:border-amber-300/70" />
         </div>
 
         <!-- Nội dung lời chúc -->
@@ -396,43 +436,43 @@
           <label for="wish-message" class="block text-xs uppercase tracking-wider text-amber-200/85 mb-1.5">
             Lời chúc của bạn
           </label>
-          <textarea id="wish-message" rows="4" maxlength="320" required
+          <textarea id="wish-message" rows="3" maxlength="320" required
             placeholder="Nhập lời chúc Giáng Sinh &amp; Năm mới thật ấm áp..."
-            class="w-full rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-white/45 focus:outline-none focus:border-amber-300/70 resize-none"></textarea>
+            class="w-full rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-white/45 focus:outline-none focus:border-amber-300/70 resize-none"></textarea>
         </div>
 
         <!-- Chọn màu thiệp -->
         <div>
           <span class="block text-xs uppercase tracking-wider text-amber-200/85 mb-2">Màu thiệp</span>
-          <div class="grid grid-cols-4 gap-2">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <button type="button" data-wish-theme="red"
-              class="ring-2 ring-amber-300 py-2 px-2 rounded-xl bg-[#b82025] text-white text-xs font-medium transition cursor-pointer">
+              class="ring-2 ring-amber-300 min-h-[40px] py-2 px-2 rounded-xl bg-[#b82025] text-white text-xs font-medium transition active:scale-95 cursor-pointer">
               Đỏ Noel
             </button>
             <button type="button" data-wish-theme="green"
-              class="py-2 px-2 rounded-xl bg-[#115e46] text-white text-xs font-medium transition cursor-pointer">
+              class="min-h-[40px] py-2 px-2 rounded-xl bg-[#115e46] text-white text-xs font-medium transition active:scale-95 cursor-pointer">
               Xanh Thông
             </button>
             <button type="button" data-wish-theme="gold"
-              class="py-2 px-2 rounded-xl bg-[#b88928] text-white text-xs font-medium transition cursor-pointer">
+              class="min-h-[40px] py-2 px-2 rounded-xl bg-[#b88928] text-white text-xs font-medium transition active:scale-95 cursor-pointer">
               Vàng Kim
             </button>
             <button type="button" data-wish-theme="white"
-              class="py-2 px-2 rounded-xl bg-[#eef4fb] text-[#12263f] text-xs font-medium transition cursor-pointer">
+              class="min-h-[40px] py-2 px-2 rounded-xl bg-[#eef4fb] text-[#12263f] text-xs font-medium transition active:scale-95 cursor-pointer">
               Tuyết Trắng
             </button>
           </div>
         </div>
 
         <!-- Action Buttons -->
-        <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+        <div class="flex flex-col-reverse sm:flex-row gap-2.5 pt-2">
           <button id="copy-custom-wish-btn" type="button"
-            class="sm:w-1/3 py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition cursor-pointer">
+            class="sm:w-1/3 min-h-[44px] py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 active:scale-[0.98] text-white text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition cursor-pointer">
             <i data-lucide="copy" class="w-4 h-4"></i>
             <span>Sao chép</span>
           </button>
           <button id="submit-wish-btn" type="submit"
-            class="sm:flex-1 py-2.5 px-5 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#071426] font-semibold text-xs sm:text-sm shadow-lg hover:brightness-110 transition flex items-center justify-center gap-2 cursor-pointer">
+            class="sm:flex-1 min-h-[46px] py-2.5 px-5 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#071426] font-semibold text-sm shadow-lg hover:brightness-110 active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer">
             <i data-lucide="send" class="w-4 h-4"></i>
             <span id="submit-wish-btn-label">Thả thiệp lên bầu trời</span>
           </button>
@@ -522,15 +562,10 @@
       const AudioModule = (() => {
         let initialized = false;
         let hasUserGesture = false;
-        let toneLoadPromise = null;
-        let bellSynth = null;
-        let musicSynth = null;
-        let padSynth = null;
-        let finaleLoop = null;
         let isPlayingFinale = false;
-        let useFallback = false; // true = dùng Web Audio API thuần thay Tone.js
+        let isMuted = false;
 
-        // Bản phối Giáng Sinh đầy đủ & dài hơn: "We Wish You a Merry Christmas" + "Jingle Bells" (8 ô nhịp)
+        // Bản phối Giáng Sinh đầy đủ & dài hơn: "We Wish You a Merry Christmas" + "Jingle Bells" (10 ô nhịp)
         const melodyNotes = [
           // --- Phần 1: We Wish You a Merry Christmas (Ô nhịp 0 -> 3) ---
           { note: 'D4', time: '0:0:0', dur: '8n', chord: ['G3', 'B3', 'D4'] },
@@ -567,7 +602,7 @@
           { note: 'F#4', time: '2:3:0', dur: '8n' },
           { note: 'G4', time: '2:3:2', dur: '4n', chord: ['G3', 'B3', 'D4'] },
 
-          // --- Phần 2: Đoạn chuyển "Good tidings we bring..." (Ô nhịp 3 -> 4) ---
+          // --- Phần 2: Đoạn chuyển "Good tidings we bring..." (Ô nhịp 3 -> 5) ---
           { note: 'D4', time: '3:0:2', dur: '8n', chord: ['G3', 'B3', 'D4'] },
           { note: 'G4', time: '3:1:0', dur: '8n' },
           { note: 'G4', time: '3:1:2', dur: '8n' },
@@ -633,342 +668,240 @@
           return 440 * Math.pow(2, (midi - 69) / 12);
         };
 
-        const durToSec = (dur, bpm = 104) => {
+        const durToSec = (dur, bpm = 106) => {
           const map = { '16n': 0.25, '8n': 0.5, '4n': 1, '2n': 2, '1n': 4 };
           return (map[dur] || 0.5) * (60 / bpm);
         };
 
-        const loadToneScript = () => {
-          if (typeof Tone !== 'undefined') return Promise.resolve(true);
-          if (toneLoadPromise) return toneLoadPromise;
+        // Bộ phát Web Audio API thuần đồng bộ 100% — khắc phục triệt để lỗi chặn Autoplay / mất User Gesture trên iPhone (iOS Safari)
+        let audioCtx = null;
+        let masterGain = null;
+        let loopSchedulerTimer = null;
+        let currentLoopBaseTime = 0;
+        let scheduledNoteIndex = 0;
 
-          // Thử 2 CDN: cdnjs trước, unpkg sau
-          const cdns = [
-            'https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js',
-            'https://unpkg.com/tone@14.8.49/build/Tone.min.js'
-          ];
+        const updateMusicButtonUI = () => {
+          const iconOn = document.getElementById('music-icon-on');
+          const iconOff = document.getElementById('music-icon-off');
+          const label = document.getElementById('music-toggle-label');
+          const active = isPlayingFinale && !isMuted;
 
-          toneLoadPromise = new Promise((resolve) => {
-            let currentCdnIndex = 0;
-
-            const tryLoad = () => {
-              if (currentCdnIndex >= cdns.length) {
-                console.warn('[Audio] All Tone.js CDNs failed, using Web Audio fallback');
-                resolve(false);
-                return;
-              }
-              const script = document.createElement('script');
-              script.src = cdns[currentCdnIndex];
-              script.async = true;
-              script.onload = () => {
-                if (typeof Tone !== 'undefined') {
-                  console.log('[Audio] Tone.js loaded from', cdns[currentCdnIndex]);
-                  resolve(true);
-                } else {
-                  currentCdnIndex++;
-                  tryLoad();
-                }
-              };
-              script.onerror = () => {
-                console.warn('[Audio] Failed to load Tone.js from', cdns[currentCdnIndex]);
-                currentCdnIndex++;
-                tryLoad();
-              };
-              document.head.appendChild(script);
-            };
-            tryLoad();
-          });
-          return toneLoadPromise;
+          if (iconOn) iconOn.classList.toggle('hidden', !active);
+          if (iconOff) iconOff.classList.toggle('hidden', active);
+          if (label) label.textContent = active ? 'Đang phát' : 'Bật nhạc';
         };
 
-        const initAudio = async () => {
-          if (!hasUserGesture) {
-            console.log('[Audio] Waiting for user gesture...');
-            return false;
-          }
-          const loaded = await loadToneScript();
-          if (!loaded || typeof Tone === 'undefined') {
-            console.log('[Audio] Tone.js unavailable, enabling Web Audio fallback');
-            useFallback = true;
-            return initFallbackAudio();
-          }
+        // Khởi tạo đồng bộ AudioContext ngay bên trong sự kiện chạm của iOS
+        const getOrCreateAudioContextSync = () => {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
 
-          try {
-            if (Tone.context.state !== 'running') {
-              await Tone.start();
-            }
-            if (initialized) return true;
-
-            const reverb = new Tone.Reverb({ decay: 3.2, wet: 0.35 }).toDestination();
-
-            bellSynth = new Tone.PolySynth(Tone.Synth, {
-              oscillator: { type: 'sine' },
-              envelope: { attack: 0.01, decay: 0.55, sustain: 0.15, release: 1.2 }
-            }).connect(reverb);
-            bellSynth.volume.value = -4;
-
-            musicSynth = new Tone.PolySynth(Tone.Synth, {
-              oscillator: { type: 'triangle' },
-              envelope: { attack: 0.025, decay: 0.45, sustain: 0.35, release: 1.1 }
-            }).connect(reverb);
-            musicSynth.volume.value = -3;
-
-            padSynth = new Tone.PolySynth(Tone.Synth, {
-              oscillator: { type: 'sine' },
-              envelope: { attack: 0.45, decay: 0.5, sustain: 0.65, release: 1.8 }
-            }).connect(reverb);
-            padSynth.volume.value = -10;
-
-            finaleLoop = new Tone.Part((time, value) => {
-              const [note, dur, chord] = value;
-              try {
-                musicSynth.triggerAttackRelease(note, dur, time);
-                if (chord && padSynth) {
-                  padSynth.triggerAttackRelease(chord, '2n', time);
-                }
-              } catch (e) {
-                console.warn('[Audio] Tone.js playback error:', e);
-              }
-            }, melodyNotes.map((m) => [m.time, [m.note, m.dur, m.chord || null]]));
-
-            finaleLoop.loop = true;
-            finaleLoop.loopEnd = '10:0:0';
-            Tone.Transport.bpm.value = 106;
-
+          if (!audioCtx) {
+            audioCtx = new AudioCtx();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = isMuted ? 0 : 1;
+            masterGain.connect(audioCtx.destination);
             initialized = true;
-            console.log('[Audio] Tone.js initialized successfully');
-            return true;
-          } catch (e) {
-            console.error('[Audio] Tone.js init failed, falling back:', e);
-            useFallback = true;
-            return initFallbackAudio();
           }
+          return audioCtx;
         };
 
-        // Fallback: Web Audio API thuần (không cần Tone.js)
-        let fallbackCtx = null;
-        let fallbackLoopTimer = null;
-
-        const initFallbackAudio = async () => {
-          try {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (!AudioCtx) {
-              console.error('[Audio] Web Audio API not supported');
-              return false;
-            }
-            fallbackCtx = new AudioCtx();
-            if (fallbackCtx.state === 'suspended') {
-              await fallbackCtx.resume();
-            }
-
-            initialized = true;
-            console.log('[Audio] Fallback Web Audio API initialized');
-            return true;
-          } catch (e) {
-            console.error('[Audio] Fallback init failed:', e);
-            return false;
-          }
-        };
-
-        const ensureFallbackCtx = async () => {
-          if (!fallbackCtx) {
-            await initFallbackAudio();
-          }
-          if (fallbackCtx && fallbackCtx.state === 'suspended') {
-            await fallbackCtx.resume();
-          }
-          return fallbackCtx;
-        };
-
-        const playTone = async (freq, type, startTime, duration, volume = -4) => {
-          const ctx = await ensureFallbackCtx();
-          if (!ctx) return;
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = type;
-          osc.frequency.value = freq;
-          const peakGain = Math.pow(10, volume / 20);
-          gain.gain.setValueAtTime(0.0001, startTime);
-          gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration + 0.12);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(startTime);
-          osc.stop(startTime + duration + 0.15);
-        };
-
-        const playChord = async (notes, type, startTime, duration, volume = -11) => {
-          for (const note of notes) {
-            await playTone(noteToFreq(note), type, startTime, duration, volume);
-          }
-        };
-
+        // Mở khóa phần cứng âm thanh iOS (gọi đồng bộ ngay trong touchstart/touchend/click)
         const unlock = () => {
           hasUserGesture = true;
-          console.log('[Audio] User gesture detected, unlocking...');
-          initAudio();
+          const ctx = getOrCreateAudioContextSync();
+          if (!ctx) return false;
+
+          try {
+            if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+              ctx.resume();
+            }
+            // Phát 1 sample âm thanh câm (silent buffer) để ép iOS Safari mở khóa kênh phần cứng ngay lập tức
+            const silentBuffer = ctx.createBuffer(1, 1, 22050);
+            const source = ctx.createBufferSource();
+            source.buffer = silentBuffer;
+            source.connect(ctx.destination);
+            source.start(0);
+          } catch (_) {}
+
+          return true;
         };
 
-        // Tự động mở khóa âm thanh một lần duy nhất ngay khi người dùng chạm/click/nhấn phím
+        // Lắng nghe chạm đầu tiên và giữ bộ phục hồi khi iOS tạm ngắt (ví dụ khi khóa màn hình / chuyển tab)
         const bindFirstGesture = () => {
-          const onFirstInteraction = () => {
+          const onGesture = () => {
             unlock();
-            window.removeEventListener('pointerdown', onFirstInteraction);
-            window.removeEventListener('touchstart', onFirstInteraction);
-            window.removeEventListener('keydown', onFirstInteraction);
+            if (audioCtx && audioCtx.state === 'running') {
+              window.removeEventListener('touchstart', onGesture);
+              window.removeEventListener('touchend', onGesture);
+              window.removeEventListener('pointerdown', onGesture);
+              window.removeEventListener('click', onGesture);
+              window.removeEventListener('keydown', onGesture);
+            }
           };
-          window.addEventListener('pointerdown', onFirstInteraction, { passive: true });
-          window.addEventListener('touchstart', onFirstInteraction, { passive: true });
-          window.addEventListener('keydown', onFirstInteraction, { passive: true });
+          window.addEventListener('touchstart', onGesture, { passive: true });
+          window.addEventListener('touchend', onGesture, { passive: true });
+          window.addEventListener('pointerdown', onGesture, { passive: true });
+          window.addEventListener('click', onGesture, { passive: true });
+          window.addEventListener('keydown', onGesture, { passive: true });
+
+          document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && audioCtx && isPlayingFinale && !isMuted) {
+              if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
+                audioCtx.resume().catch(() => {});
+              }
+            }
+          });
         };
         bindFirstGesture();
 
-        const playSparkle = async () => {
-          const ok = await initAudio();
-          if (!ok) return;
-          try {
-            if (useFallback) {
-              const ctx = await ensureFallbackCtx();
-              if (!ctx) return;
-              const now = ctx.currentTime;
-              await playTone(noteToFreq('C6'), 'sine', now, 0.14, -4);
-              await playTone(noteToFreq('E6'), 'sine', now + 0.08, 0.14, -4);
-              await playTone(noteToFreq('G6'), 'sine', now + 0.16, 0.28, -4);
-            } else {
-              const now = Tone.now();
-              bellSynth.triggerAttackRelease('C6', '16n', now);
-              bellSynth.triggerAttackRelease('E6', '16n', now + 0.08);
-              bellSynth.triggerAttackRelease('G6', '8n', now + 0.16);
-            }
-          } catch (e) {
-            console.warn('[Audio] playSparkle error:', e);
-          }
+        const scheduleToneAt = (ctx, freq, type, startTime, duration, volumeDb = -3) => {
+          if (!ctx || !masterGain || isMuted) return;
+          const safeStart = Math.max(startTime, ctx.currentTime + 0.005);
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, safeStart);
+
+          const peakGain = Math.pow(10, volumeDb / 20);
+          gain.gain.setValueAtTime(0.0001, safeStart);
+          gain.gain.linearRampToValueAtTime(peakGain, safeStart + 0.018);
+          gain.gain.exponentialRampToValueAtTime(0.0001, safeStart + duration + 0.14);
+
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(safeStart);
+          osc.stop(safeStart + duration + 0.16);
         };
 
-        const playSnowmanBell = async () => {
-          const ok = await initAudio();
-          if (!ok) return;
-          try {
-            if (useFallback) {
-              const ctx = await ensureFallbackCtx();
-              if (!ctx) return;
-              const now = ctx.currentTime;
-              await playTone(noteToFreq('E5'), 'sine', now, 0.14, -4);
-              await playTone(noteToFreq('E5'), 'sine', now + 0.12, 0.14, -4);
-              await playTone(noteToFreq('E5'), 'sine', now + 0.24, 0.28, -4);
-              await playTone(noteToFreq('G5'), 'sine', now + 0.42, 0.28, -4);
-              await playTone(noteToFreq('C6'), 'sine', now + 0.56, 0.55, -4);
-            } else {
-              const now = Tone.now();
-              bellSynth.triggerAttackRelease('E5', '16n', now);
-              bellSynth.triggerAttackRelease('E5', '16n', now + 0.12);
-              bellSynth.triggerAttackRelease('E5', '8n', now + 0.24);
-              bellSynth.triggerAttackRelease('G5', '8n', now + 0.42);
-              bellSynth.triggerAttackRelease('C6', '4n', now + 0.56);
-            }
-          } catch (e) {
-            console.warn('[Audio] playSnowmanBell error:', e);
-          }
+        const playSparkle = () => {
+          const ctx = getOrCreateAudioContextSync();
+          if (!ctx) return;
+          if (ctx.state !== 'running') ctx.resume().catch(() => {});
+          const now = ctx.currentTime + 0.01;
+          scheduleToneAt(ctx, noteToFreq('C6'), 'sine', now, 0.14, -3);
+          scheduleToneAt(ctx, noteToFreq('E6'), 'sine', now + 0.08, 0.14, -3);
+          scheduleToneAt(ctx, noteToFreq('G6'), 'sine', now + 0.16, 0.28, -3);
+        };
+
+        const playSnowmanBell = () => {
+          const ctx = getOrCreateAudioContextSync();
+          if (!ctx) return;
+          if (ctx.state !== 'running') ctx.resume().catch(() => {});
+          const now = ctx.currentTime + 0.01;
+          scheduleToneAt(ctx, noteToFreq('E5'), 'sine', now, 0.14, -3);
+          scheduleToneAt(ctx, noteToFreq('E5'), 'sine', now + 0.12, 0.14, -3);
+          scheduleToneAt(ctx, noteToFreq('E5'), 'sine', now + 0.24, 0.28, -3);
+          scheduleToneAt(ctx, noteToFreq('G5'), 'sine', now + 0.42, 0.28, -3);
+          scheduleToneAt(ctx, noteToFreq('C6'), 'sine', now + 0.56, 0.55, -3);
         };
 
         const stopMusic = () => {
-          if (!initialized) return;
-          try {
-            if (useFallback) {
-              if (fallbackLoopTimer) {
-                clearTimeout(fallbackLoopTimer);
-                fallbackLoopTimer = null;
-              }
-              isPlayingFinale = false;
-            } else {
-              if (finaleLoop) finaleLoop.stop(0);
-              Tone.Transport.stop();
-              if (musicSynth) musicSynth.releaseAll();
-              if (padSynth) padSynth.releaseAll();
-              isPlayingFinale = false;
-            }
-            console.log('[Audio] Music stopped');
-          } catch (e) {
-            console.warn('[Audio] stopMusic error:', e);
+          if (loopSchedulerTimer) {
+            clearInterval(loopSchedulerTimer);
+            loopSchedulerTimer = null;
           }
+          isPlayingFinale = false;
+          updateMusicButtonUI();
         };
 
-        // Parse Tone.js time notation (e.g., "0:0:0", "1:2:3") to seconds
-        const parseToneTime = (timeStr, bpm = 104) => {
+        const parseToneTime = (timeStr, bpm = 106) => {
           const parts = timeStr.split(':').map(Number);
           if (parts.length !== 3) return 0;
           const [measures, beats, sixteenths] = parts;
-          const beatsPerMeasure = 4;
-          const totalBeats = measures * beatsPerMeasure + beats + sixteenths / 4;
+          const totalBeats = measures * 4 + beats + sixteenths / 4;
           return totalBeats * (60 / bpm);
         };
 
-        const scheduleFallbackLoop = (startTime) => {
-          const bpm = 106;
-          const beatSec = 60 / bpm;
-          const loopEndBeats = 10 * 4; // 10:0:0 = 40 nhịp (~22.6 giây/vòng lặp)
-          const loopEndTime = startTime + loopEndBeats * beatSec;
-
-          const playNote = (m, time) => {
-            playTone(noteToFreq(m.note), 'triangle', time, durToSec(m.dur, bpm), -4);
-            if (m.chord) {
-              playChord(m.chord, 'sine', time, durToSec('2n', bpm), -11);
-            }
-          };
-
-          const scheduleLoop = (loopStartTime) => {
-            melodyNotes.forEach((m) => {
-              const noteTime = loopStartTime + parseToneTime(m.time, bpm);
-              if (noteTime >= loopStartTime && noteTime < loopEndTime) {
-                const delayMs = (noteTime - fallbackCtx.currentTime) * 1000;
-                if (delayMs >= 0) {
-                  setTimeout(() => {
-                    if (isPlayingFinale) playNote(m, noteTime);
-                  }, delayMs);
-                }
-              }
-            });
-            fallbackLoopTimer = setTimeout(() => {
-              if (isPlayingFinale) scheduleLoop(loopEndTime);
-            }, (loopEndTime - loopStartTime) * 1000);
-          };
-
-          scheduleLoop(startTime);
-        };
-
-        const playFinaleMusic = async () => {
-          const ok = await initAudio();
-          if (!ok) {
-            console.error('[Audio] Cannot play finale music - audio not initialized');
-            return;
+        // Bộ lập lịch Lookahead chuẩn Web Audio API (chạy chính xác trên iOS ngay cả khi màn hình cuộn/chạm)
+        const startLookaheadScheduler = (ctx) => {
+          if (loopSchedulerTimer) {
+            clearInterval(loopSchedulerTimer);
+            loopSchedulerTimer = null;
           }
-          try {
-            if (isPlayingFinale) {
-              console.log('[Audio] Music already playing');
+
+          const bpm = 106;
+          const loopDurationSec = (10 * 4) * (60 / bpm); // 10 ô nhịp (~22.64s)
+          const lookaheadSec = 0.35;
+
+          currentLoopBaseTime = ctx.currentTime + 0.05;
+          scheduledNoteIndex = 0;
+
+          const tick = () => {
+            if (!isPlayingFinale || !audioCtx) return;
+            if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
+              audioCtx.resume().catch(() => {});
               return;
             }
-            if (useFallback) {
-              const ctx = await ensureFallbackCtx();
-              if (!ctx) return;
-              const startTime = ctx.currentTime + 0.1; // slight delay
-              isPlayingFinale = true;
-              scheduleFallbackLoop(startTime);
-              console.log('[Audio] Fallback finale music started');
-            } else {
-              finaleLoop.stop(0);
-              Tone.Transport.stop();
-              Tone.Transport.position = 0;
-              finaleLoop.start(0);
-              Tone.Transport.start();
-              isPlayingFinale = true;
-              console.log('[Audio] Tone.js finale music started');
+
+            const horizon = audioCtx.currentTime + lookaheadSec;
+            while (scheduledNoteIndex < melodyNotes.length) {
+              const m = melodyNotes[scheduledNoteIndex];
+              const noteAbsTime = currentLoopBaseTime + parseToneTime(m.time, bpm);
+              if (noteAbsTime > horizon) break;
+
+              if (noteAbsTime >= audioCtx.currentTime - 0.05) {
+                scheduleToneAt(audioCtx, noteToFreq(m.note), 'triangle', noteAbsTime, durToSec(m.dur, bpm), -2.5);
+                if (m.chord) {
+                  for (let c = 0; c < m.chord.length; c++) {
+                    scheduleToneAt(audioCtx, noteToFreq(m.chord[c]), 'sine', noteAbsTime, durToSec('2n', bpm), -9.5);
+                  }
+                }
+              }
+              scheduledNoteIndex++;
             }
-          } catch (e) {
-            console.error('[Audio] playFinaleMusic error:', e);
-          }
+
+            if (scheduledNoteIndex >= melodyNotes.length && audioCtx.currentTime + lookaheadSec >= currentLoopBaseTime + loopDurationSec) {
+              currentLoopBaseTime += loopDurationSec;
+              scheduledNoteIndex = 0;
+            }
+          };
+
+          tick();
+          loopSchedulerTimer = setInterval(tick, 80);
         };
 
-        return { unlock, playSparkle, playSnowmanBell, playFinaleMusic, stopMusic };
+        const playFinaleMusic = () => {
+          const ctx = getOrCreateAudioContextSync();
+          if (!ctx) return false;
+
+          if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+            ctx.resume().catch(() => {});
+          }
+
+          if (isPlayingFinale) {
+            updateMusicButtonUI();
+            return true;
+          }
+
+          isMuted = false;
+          if (masterGain) masterGain.gain.value = 1;
+          isPlayingFinale = true;
+          startLookaheadScheduler(ctx);
+          updateMusicButtonUI();
+          return true;
+        };
+
+        const toggleMusic = () => {
+          unlock();
+          const ctx = getOrCreateAudioContextSync();
+          if (!ctx) return;
+
+          if (!isPlayingFinale) {
+            playFinaleMusic();
+            showToast('Đang phát nhạc Giáng Sinh 🎵');
+            return;
+          }
+
+          isMuted = !isMuted;
+          if (masterGain) {
+            masterGain.gain.setValueAtTime(isMuted ? 0 : 1, ctx.currentTime);
+          }
+          updateMusicButtonUI();
+          showToast(isMuted ? 'Đã tắt tiếng nhạc' : 'Đã bật lại nhạc Giáng Sinh 🎵');
+        };
+
+        return { unlock, playSparkle, playSnowmanBell, playFinaleMusic, stopMusic, toggleMusic };
       })();
 
       // =========================================================
@@ -1358,10 +1291,41 @@
         let pausedCardObj = null;
 
         // Orbit & Interaction State
+        const computeResponsiveFraming = (w, h) => {
+          const aspect = w / Math.max(h, 1);
+          if (aspect < 0.72) {
+            // Màn hình điện thoại dọc (Portrait): lùi camera hợp lý để bao trọn cây thông, hộp quà bên trái & người tuyết bên phải
+            return {
+              radius: Math.min(13.8, Math.max(11.4, 8.6 / aspect)),
+              lookAtY: 1.55,
+              minRadius: 6.2,
+              maxRadius: 16.5
+            };
+          }
+          if (aspect < 1.0) {
+            // Tablet dọc hoặc màn hình vuông
+            return {
+              radius: 10.6,
+              lookAtY: 1.7,
+              minRadius: 5.6,
+              maxRadius: 15.5
+            };
+          }
+          return {
+            radius: 9.2,
+            lookAtY: 1.8,
+            minRadius: 5.2,
+            maxRadius: 14.5
+          };
+        };
+
+        const initialFraming = computeResponsiveFraming(window.innerWidth, window.innerHeight);
         let orbitTheta = 0;
         let orbitPhi = Math.PI * 0.44;
-        let orbitRadius = IS_MOBILE ? 10.6 : 9.2;
-        const targetLookAt = new THREE.Vector3(0, 1.8, 0);
+        let orbitRadius = initialFraming.radius;
+        let minOrbitRadius = initialFraming.minRadius;
+        let maxOrbitRadius = initialFraming.maxRadius;
+        const targetLookAt = new THREE.Vector3(0, initialFraming.lookAtY, 0);
 
         let isDragging = false;
         let pointerDownX = 0, pointerDownY = 0;
@@ -1699,7 +1663,7 @@
           snowmanRightArm = makeArm(1);
 
           const hitProxy = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.75, 0.8, 2.35, 12),
+            new THREE.CylinderGeometry(IS_MOBILE ? 0.95 : 0.75, IS_MOBILE ? 1.0 : 0.8, 2.45, 12),
             new THREE.MeshBasicMaterial({ visible: false })
           );
           hitProxy.position.y = 1.15;
@@ -1844,9 +1808,9 @@
             giftClusterGroup.add(boxGroup);
           });
 
-          // Invisible hit proxy for smooth clicking
+          // Invisible hit proxy for smooth clicking (mở rộng vùng chạm trên mobile)
           const hitProxy = new THREE.Mesh(
-            new THREE.BoxGeometry(2.2, 1.4, 1.9),
+            new THREE.BoxGeometry(IS_MOBILE ? 2.5 : 2.2, IS_MOBILE ? 1.65 : 1.4, IS_MOBILE ? 2.15 : 1.9),
             new THREE.MeshBasicMaterial({ visible: false })
           );
           hitProxy.position.set(0, 0.55, 0);
@@ -2419,11 +2383,18 @@
 
           tooltip.textContent = msg;
           tooltip.classList.remove('hidden');
-          const x = Math.min(Math.max(clientX, 130), window.innerWidth - 130);
-          const y = Math.max(clientY - 46, 68);
-          tooltip.style.left = `${x}px`;
-          tooltip.style.top = `${y}px`;
-          tooltip.style.transform = 'translate(-50%, -100%)';
+          if (IS_MOBILE || window.innerWidth < 640) {
+            // Đặt tooltip cố định ở phía trên vùng trung tâm trên mobile để không bị ngón tay che khuất
+            tooltip.style.left = '50%';
+            tooltip.style.top = 'calc(max(0.75rem, env(safe-area-inset-top)) + 3.4rem)';
+            tooltip.style.transform = 'translateX(-50%)';
+          } else {
+            const x = Math.min(Math.max(clientX, 130), window.innerWidth - 130);
+            const y = Math.max(clientY - 46, 68);
+            tooltip.style.left = `${x}px`;
+            tooltip.style.top = `${y}px`;
+            tooltip.style.transform = 'translate(-50%, -100%)';
+          }
         };
 
         // ---- Orbit & Pointer Controls ----
@@ -2481,7 +2452,7 @@
 
           dom.addEventListener('wheel', (e) => {
             e.preventDefault();
-            orbitRadius = Math.min(Math.max(orbitRadius + e.deltaY * 0.006, 5.2), 14.5);
+            orbitRadius = Math.min(Math.max(orbitRadius + e.deltaY * 0.006, minOrbitRadius), maxOrbitRadius);
           }, { passive: false });
 
           dom.addEventListener('touchstart', (e) => {
@@ -2513,12 +2484,12 @@
               const dy = e.touches[0].clientY - e.touches[1].clientY;
               const dist = Math.hypot(dx, dy);
               const scale = pinchStartDist / Math.max(dist, 1);
-              orbitRadius = Math.min(Math.max(pinchStartRadius * scale, 5.2), 14.5);
+              orbitRadius = Math.min(Math.max(pinchStartRadius * scale, minOrbitRadius), maxOrbitRadius);
             }
           }, { passive: true });
 
           dom.addEventListener('touchend', (e) => {
-            if (isDragging && dragDistance < 10 && e.changedTouches.length > 0) {
+            if (isDragging && dragDistance < 14 && e.changedTouches.length > 0) {
               const t = e.changedTouches[0];
               handleTapClick(t.clientX, t.clientY);
             }
@@ -2641,6 +2612,11 @@
           const stage = document.getElementById('tree-stage');
           const w = stage ? stage.clientWidth : window.innerWidth;
           const h = stage ? stage.clientHeight : window.innerHeight;
+          const framing = computeResponsiveFraming(w, h);
+          minOrbitRadius = framing.minRadius;
+          maxOrbitRadius = framing.maxRadius;
+          orbitRadius = framing.radius;
+          targetLookAt.y = framing.lookAtY;
           camera.aspect = w / h;
           camera.updateProjectionMatrix();
           renderer.setSize(w, h);
@@ -2707,7 +2683,7 @@
       })();
 
       // =========================================================
-      // MODULE: SEND WISH
+      // MODULE: SEND WISH (Mapping trực tiếp sang Google Form "Gui Loi Chuc Noel")
       // =========================================================
       const SendWishModule = (() => {
         const STORAGE_KEY = 'cw_custom_wishes_v1';
@@ -3189,7 +3165,7 @@
             icon: '⛄',
             tag: 'Nhiệm vụ 02 • Say Hello',
             title: 'Chào Người Tuyết',
-            body: '🎅 Ho Ho Ho! Xin chào người bạn đáng yêu!\n\nChúc bạn một mùa Giáng Sinh ngập tràn niềm vui, tiền vào như nước, nhan sắc thăng hạng, tình yêu nở rộ, còn muộn phiền thì tự động né xa 3 mét! \n\nVà như lời ca sĩ giấu tên từng hát: “Mùa đông không lạnh” – bởi vì dù nhiệt độ có xuống âm bao nhiêu thì chỉ cần có niềm vui, có yêu thương và có một chiếc ví luôn ấm áp là đủ rồi! \n\nChúc bạn một mùa đông ấm áp từ trái tim đến tận… tài khoản ngân hàng nhé! Ho Ho Ho! 🎁🥰'
+            body: '🎅 Ho Ho Ho! Xin chào người bạn đáng yêu! \n\nChúc bạn một mùa Giáng Sinh ngập tràn niềm vui, tiền vào như nước, nhan sắc thăng hạng, tình yêu nở rộ, còn muộn phiền thì tự động né xa 3 mét! \n\nVà như lời ca sĩ Akira Phan từng hát: “Mùa đông không lạnh” – bởi vì dù nhiệt độ có xuống âm bao nhiêu thì chỉ cần có niềm vui, có yêu thương và có một chiếc ví luôn ấm áp là đủ rồi! \n\nChúc bạn một mùa đông ấm áp từ trái tim đến tận… tài khoản ngân hàng nhé! Ho Ho Ho! '
           }
         };
 
@@ -3218,14 +3194,18 @@
 
           if (completedCount === 0) {
             if (labelEl) labelEl.textContent = 'Khám phá hộp quà & người tuyết';
-            if (bottomHint) bottomHint.textContent = 'Xoay 360° • Chạm vào hộp quà & người tuyết để thắp sáng cây thông';
+            if (bottomHint) bottomHint.textContent = IS_MOBILE
+              ? 'Xoay 360° • Chạm hộp quà & người tuyết để thắp sáng'
+              : 'Xoay 360° • Chạm vào hộp quà & người tuyết để thắp sáng cây thông';
           } else if (completedCount === 1) {
             const remaining = state.gift ? 'Chào người tuyết bên phải' : 'Mở hộp quà bên trái';
             if (labelEl) labelEl.textContent = `Còn 1 nhiệm vụ: ${remaining}`;
             if (bottomHint) bottomHint.textContent = `Tuyệt vời! Hãy ${remaining.toLowerCase()} để cây thông bừng sáng`;
           } else {
             if (labelEl) labelEl.textContent = 'Cây thông đã bừng sáng!';
-            if (bottomHint) bottomHint.textContent = 'Chạm vào những tấm thiệp đang rơi để mở lời chúc Giáng Sinh';
+            if (bottomHint) bottomHint.textContent = IS_MOBILE
+              ? 'Chạm vào thiệp đang rơi để đọc lời chúc Giáng Sinh'
+              : 'Chạm vào những tấm thiệp đang rơi để mở lời chúc Giáng Sinh';
           }
 
           if (replayBtn) {
@@ -3340,6 +3320,7 @@
           const missionModal = document.getElementById('mission-modal');
           const replayBtn = document.getElementById('replay-finale-btn');
           const reloadBtn = document.getElementById('reload-cards-btn');
+          const toggleMusicBtn = document.getElementById('toggle-music-btn');
 
           if (closeMissionBtn) closeMissionBtn.addEventListener('click', closeMissionModal);
           if (completeMissionBtn) completeMissionBtn.addEventListener('click', handleCompleteActiveMission);
@@ -3367,6 +3348,11 @@
               showToast('Đang tải lại dữ liệu...');
             });
           }
+          if (toggleMusicBtn) {
+            toggleMusicBtn.addEventListener('click', () => {
+              AudioModule.toggleMusic();
+            });
+          }
 
           updateProgressHUD();
           if (state.unlocked) {
@@ -3376,15 +3362,20 @@
             const tryAutoPlayMusic = () => {
               if (!musicAutoStarted && state.unlocked) {
                 musicAutoStarted = true;
+                AudioModule.unlock();
                 AudioModule.playFinaleMusic();
                 window.removeEventListener('pointerdown', tryAutoPlayMusic);
                 window.removeEventListener('touchstart', tryAutoPlayMusic);
+                window.removeEventListener('touchend', tryAutoPlayMusic);
+                window.removeEventListener('click', tryAutoPlayMusic);
                 window.removeEventListener('keydown', tryAutoPlayMusic);
               }
             };
-            window.addEventListener('pointerdown', tryAutoPlayMusic, { passive: true, once: true });
-            window.addEventListener('touchstart', tryAutoPlayMusic, { passive: true, once: true });
-            window.addEventListener('keydown', tryAutoPlayMusic, { passive: true, once: true });
+            window.addEventListener('pointerdown', tryAutoPlayMusic, { passive: true });
+            window.addEventListener('touchstart', tryAutoPlayMusic, { passive: true });
+            window.addEventListener('touchend', tryAutoPlayMusic, { passive: true });
+            window.addEventListener('click', tryAutoPlayMusic, { passive: true });
+            window.addEventListener('keydown', tryAutoPlayMusic, { passive: true });
           }
         };
 
