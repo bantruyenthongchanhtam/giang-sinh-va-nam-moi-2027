@@ -518,40 +518,18 @@
       };
 
       // =========================================================
-      // MODULE: STORAGE (localStorage persistence for 2 missions)
+      // MODULE: STORAGE (In-memory state only — reset on every page reload)
       // =========================================================
       const StorageModule = (() => {
-        const STORAGE_KEY = 'cw_missions_state_v2';
         const defaultState = {
           gift: false,
           snowman: false,
           unlocked: false
         };
 
-        const load = () => {
-          try {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            if (!raw) return { ...defaultState };
-            const parsed = JSON.parse(raw);
-            const gift = Boolean(parsed && parsed.gift);
-            const snowman = Boolean(parsed && parsed.snowman);
-            const unlocked = Boolean(parsed && parsed.unlocked) || (gift && snowman);
-            return { gift, snowman, unlocked };
-          } catch (_) {
-            return { ...defaultState };
-          }
-        };
+        const load = () => ({ ...defaultState });
 
-        const save = (nextState) => {
-          try {
-            const clean = {
-              gift: Boolean(nextState && nextState.gift),
-              snowman: Boolean(nextState && nextState.snowman),
-              unlocked: Boolean(nextState && nextState.unlocked)
-            };
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
-          } catch (_) {}
-        };
+        const save = () => {};
 
         return { load, save };
       })();
@@ -673,12 +651,172 @@
           return (map[dur] || 0.5) * (60 / bpm);
         };
 
-        // Bộ phát Web Audio API thuần đồng bộ 100% — khắc phục triệt để lỗi chặn Autoplay / mất User Gesture trên iPhone (iOS Safari)
+        const parseToneTime = (timeStr, bpm = 106) => {
+          const parts = timeStr.split(':').map(Number);
+          if (parts.length !== 3) return 0;
+          const [measures, beats, sixteenths] = parts;
+          const totalBeats = measures * 4 + beats + sixteenths / 4;
+          return totalBeats * (60 / bpm);
+        };
+
+        // =========================================================
+        // BỘ TỔNG HỢP HTML5 AUDIO WAV (Khắc phục triệt để iPhone Safari & nút gạt Im lặng)
+        // Trên iOS Safari, thẻ <audio> được xếp vào kênh Media Playback nên phát được ngay cả khi
+        // iPhone đang bật nút gạt im lặng (Silent Mode) và không bị ngắt bởi setInterval.
+        // =========================================================
+        let html5MusicEl = null;
+        let html5MusicUrl = null;
+        let html5SparkleUrl = null;
+        let html5BellUrl = null;
+
+        const encodeWavBlobUrl = (samples, sampleRate) => {
+          const numSamples = samples.length;
+          const buffer = new ArrayBuffer(44 + numSamples * 2);
+          const view = new DataView(buffer);
+
+          const writeStr = (offset, str) => {
+            for (let i = 0; i < str.length; i++) {
+              view.setUint8(offset + i, str.charCodeAt(i));
+            }
+          };
+
+          writeStr(0, 'RIFF');
+          view.setUint32(4, 36 + numSamples * 2, true);
+          writeStr(8, 'WAVE');
+          writeStr(12, 'fmt ');
+          view.setUint32(16, 16, true);
+          view.setUint16(20, 1, true); // PCM
+          view.setUint16(22, 1, true); // Mono
+          view.setUint32(24, sampleRate, true);
+          view.setUint32(28, sampleRate * 2, true);
+          view.setUint16(32, 2, true);
+          view.setUint16(34, 16, true);
+          writeStr(36, 'data');
+          view.setUint32(40, numSamples * 2, true);
+
+          let offset = 44;
+          for (let i = 0; i < numSamples; i++) {
+            const clamped = Math.max(-1, Math.min(1, samples[i]));
+            view.setInt16(offset, clamped < 0 ? clamped * 0x8000 : clamped * 0x7FFF, true);
+            offset += 2;
+          }
+
+          const blob = new Blob([buffer], { type: 'audio/wav' });
+          return URL.createObjectURL(blob);
+        };
+
+        const synthesizeBellNote = (samples, sampleRate, startSec, durSec, freq, amp, isLead) => {
+          const startIdx = Math.max(0, Math.floor(startSec * sampleRate));
+          const totalDur = durSec + (isLead ? 0.32 : 0.45);
+          const endIdx = Math.min(samples.length, Math.floor((startSec + totalDur) * sampleRate));
+          const attackSamples = Math.floor(0.015 * sampleRate);
+          const twoPiF = 2 * Math.PI * freq;
+
+          for (let i = startIdx; i < endIdx; i++) {
+            const localIdx = i - startIdx;
+            const t = localIdx / sampleRate;
+            const env = localIdx < attackSamples
+              ? (localIdx / attackSamples)
+              : Math.exp(-t * (isLead ? 4.2 : 3.2));
+
+            let wave;
+            if (isLead) {
+              // Âm sắc chuông nhạc Giáng Sinh trong trẻo, giàu hài âm để loa iPhone nghe rõ
+              wave = Math.sin(twoPiF * t) * 0.65
+                   + Math.sin(twoPiF * 2 * t) * 0.25
+                   + Math.sin(twoPiF * 3 * t) * 0.10;
+            } else {
+              // Hợp âm đệm ấm áp
+              wave = Math.sin(twoPiF * t) * 0.8 + Math.sin(twoPiF * 2 * t) * 0.2;
+            }
+            samples[i] += wave * amp * env;
+          }
+        };
+
+        const buildShortEffectUrl = (notesSpec, totalSec) => {
+          const sampleRate = 22050;
+          const samples = new Float32Array(Math.ceil(totalSec * sampleRate));
+          notesSpec.forEach((n) => {
+            synthesizeBellNote(samples, sampleRate, n.start, n.dur, noteToFreq(n.note), n.amp, true);
+          });
+          return encodeWavBlobUrl(samples, sampleRate);
+        };
+
+        const ensureHtml5AudioAssets = () => {
+          if (!html5MusicUrl) {
+            const bpm = 106;
+            const sampleRate = 22050;
+            const loopDurationSec = (10 * 4) * (60 / bpm); // ~22.64 giây
+            const samples = new Float32Array(Math.ceil(loopDurationSec * sampleRate));
+
+            melodyNotes.forEach((m) => {
+              const startSec = parseToneTime(m.time, bpm);
+              const durSec = durToSec(m.dur, bpm);
+              synthesizeBellNote(samples, sampleRate, startSec, durSec, noteToFreq(m.note), 0.34, true);
+
+              if (m.chord) {
+                const chordDur = durToSec('2n', bpm);
+                m.chord.forEach((cNote) => {
+                  synthesizeBellNote(samples, sampleRate, startSec, chordDur, noteToFreq(cNote), 0.11, false);
+                });
+              }
+            });
+
+            // Soft limiter để tránh rè loa iPhone
+            for (let i = 0; i < samples.length; i++) {
+              samples[i] = Math.tanh(samples[i]);
+            }
+            html5MusicUrl = encodeWavBlobUrl(samples, sampleRate);
+          }
+
+          if (!html5MusicEl) {
+            html5MusicEl = document.createElement('audio');
+            html5MusicEl.src = html5MusicUrl;
+            html5MusicEl.loop = true;
+            html5MusicEl.preload = 'auto';
+            html5MusicEl.setAttribute('playsinline', '');
+            html5MusicEl.setAttribute('webkit-playsinline', '');
+            html5MusicEl.volume = isMuted ? 0 : 1.0;
+          }
+
+          if (!html5SparkleUrl) {
+            html5SparkleUrl = buildShortEffectUrl([
+              { note: 'C6', start: 0.0, dur: 0.14, amp: 0.36 },
+              { note: 'E6', start: 0.08, dur: 0.14, amp: 0.36 },
+              { note: 'G6', start: 0.16, dur: 0.28, amp: 0.42 }
+            ], 0.75);
+          }
+
+          if (!html5BellUrl) {
+            html5BellUrl = buildShortEffectUrl([
+              { note: 'E5', start: 0.0, dur: 0.14, amp: 0.34 },
+              { note: 'E5', start: 0.12, dur: 0.14, amp: 0.34 },
+              { note: 'E5', start: 0.24, dur: 0.28, amp: 0.36 },
+              { note: 'G5', start: 0.42, dur: 0.28, amp: 0.38 },
+              { note: 'C6', start: 0.56, dur: 0.55, amp: 0.42 }
+            ], 1.45);
+          }
+        };
+
+        const playHtml5OneShot = (blobUrl) => {
+          if (isMuted || !blobUrl) return;
+          try {
+            const fx = new Audio(blobUrl);
+            fx.setAttribute('playsinline', '');
+            fx.setAttribute('webkit-playsinline', '');
+            fx.volume = 0.95;
+            const p = fx.play();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          } catch (_) {}
+        };
+
+        // Bộ phát Web Audio API chạy bổ trợ trên Desktop/Android
         let audioCtx = null;
         let masterGain = null;
         let loopSchedulerTimer = null;
         let currentLoopBaseTime = 0;
         let scheduledNoteIndex = 0;
+        let usingHtml5Primary = false;
 
         const updateMusicButtonUI = () => {
           const iconOn = document.getElementById('music-icon-on');
@@ -709,14 +847,32 @@
         // Mở khóa phần cứng âm thanh iOS (gọi đồng bộ ngay trong touchstart/touchend/click)
         const unlock = () => {
           hasUserGesture = true;
+          ensureHtml5AudioAssets();
+
+          // Mồi thẻ <audio> HTML5 ngay trong User Gesture đầu tiên để iOS Safari cấp quyền phát tự động sau đó (ví dụ sau 4.15s của Grand Finale)
+          if (html5MusicEl && !isPlayingFinale) {
+            try {
+              html5MusicEl.muted = true;
+              const p = html5MusicEl.play();
+              if (p && typeof p.then === 'function') {
+                p.then(() => {
+                  if (!isPlayingFinale) {
+                    html5MusicEl.pause();
+                    html5MusicEl.currentTime = 0;
+                  }
+                  html5MusicEl.muted = isMuted;
+                }).catch(() => {});
+              }
+            } catch (_) {}
+          }
+
           const ctx = getOrCreateAudioContextSync();
-          if (!ctx) return false;
+          if (!ctx) return true;
 
           try {
             if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
               ctx.resume();
             }
-            // Phát 1 sample âm thanh câm (silent buffer) để ép iOS Safari mở khóa kênh phần cứng ngay lập tức
             const silentBuffer = ctx.createBuffer(1, 1, 22050);
             const source = ctx.createBufferSource();
             source.buffer = silentBuffer;
@@ -727,11 +883,11 @@
           return true;
         };
 
-        // Lắng nghe chạm đầu tiên và giữ bộ phục hồi khi iOS tạm ngắt (ví dụ khi khóa màn hình / chuyển tab)
+        // Lắng nghe chạm đầu tiên và giữ bộ phục hồi khi iOS tạm ngắt
         const bindFirstGesture = () => {
           const onGesture = () => {
             unlock();
-            if (audioCtx && audioCtx.state === 'running') {
+            if (html5MusicEl || (audioCtx && audioCtx.state === 'running')) {
               window.removeEventListener('touchstart', onGesture);
               window.removeEventListener('touchend', onGesture);
               window.removeEventListener('pointerdown', onGesture);
@@ -746,8 +902,11 @@
           window.addEventListener('keydown', onGesture, { passive: true });
 
           document.addEventListener('visibilitychange', () => {
-            if (!document.hidden && audioCtx && isPlayingFinale && !isMuted) {
-              if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
+            if (!document.hidden && isPlayingFinale && !isMuted) {
+              if (html5MusicEl && html5MusicEl.paused) {
+                html5MusicEl.play().catch(() => {});
+              }
+              if (audioCtx && (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted')) {
                 audioCtx.resume().catch(() => {});
               }
             }
@@ -775,25 +934,13 @@
         };
 
         const playSparkle = () => {
-          const ctx = getOrCreateAudioContextSync();
-          if (!ctx) return;
-          if (ctx.state !== 'running') ctx.resume().catch(() => {});
-          const now = ctx.currentTime + 0.01;
-          scheduleToneAt(ctx, noteToFreq('C6'), 'sine', now, 0.14, -3);
-          scheduleToneAt(ctx, noteToFreq('E6'), 'sine', now + 0.08, 0.14, -3);
-          scheduleToneAt(ctx, noteToFreq('G6'), 'sine', now + 0.16, 0.28, -3);
+          ensureHtml5AudioAssets();
+          playHtml5OneShot(html5SparkleUrl);
         };
 
         const playSnowmanBell = () => {
-          const ctx = getOrCreateAudioContextSync();
-          if (!ctx) return;
-          if (ctx.state !== 'running') ctx.resume().catch(() => {});
-          const now = ctx.currentTime + 0.01;
-          scheduleToneAt(ctx, noteToFreq('E5'), 'sine', now, 0.14, -3);
-          scheduleToneAt(ctx, noteToFreq('E5'), 'sine', now + 0.12, 0.14, -3);
-          scheduleToneAt(ctx, noteToFreq('E5'), 'sine', now + 0.24, 0.28, -3);
-          scheduleToneAt(ctx, noteToFreq('G5'), 'sine', now + 0.42, 0.28, -3);
-          scheduleToneAt(ctx, noteToFreq('C6'), 'sine', now + 0.56, 0.55, -3);
+          ensureHtml5AudioAssets();
+          playHtml5OneShot(html5BellUrl);
         };
 
         const stopMusic = () => {
@@ -801,19 +948,17 @@
             clearInterval(loopSchedulerTimer);
             loopSchedulerTimer = null;
           }
+          if (html5MusicEl) {
+            try {
+              html5MusicEl.pause();
+              html5MusicEl.currentTime = 0;
+            } catch (_) {}
+          }
           isPlayingFinale = false;
+          usingHtml5Primary = false;
           updateMusicButtonUI();
         };
 
-        const parseToneTime = (timeStr, bpm = 106) => {
-          const parts = timeStr.split(':').map(Number);
-          if (parts.length !== 3) return 0;
-          const [measures, beats, sixteenths] = parts;
-          const totalBeats = measures * 4 + beats + sixteenths / 4;
-          return totalBeats * (60 / bpm);
-        };
-
-        // Bộ lập lịch Lookahead chuẩn Web Audio API (chạy chính xác trên iOS ngay cả khi màn hình cuộn/chạm)
         const startLookaheadScheduler = (ctx) => {
           if (loopSchedulerTimer) {
             clearInterval(loopSchedulerTimer);
@@ -821,14 +966,14 @@
           }
 
           const bpm = 106;
-          const loopDurationSec = (10 * 4) * (60 / bpm); // 10 ô nhịp (~22.64s)
+          const loopDurationSec = (10 * 4) * (60 / bpm);
           const lookaheadSec = 0.35;
 
           currentLoopBaseTime = ctx.currentTime + 0.05;
           scheduledNoteIndex = 0;
 
           const tick = () => {
-            if (!isPlayingFinale || !audioCtx) return;
+            if (!isPlayingFinale || usingHtml5Primary || !audioCtx) return;
             if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
               audioCtx.resume().catch(() => {});
               return;
@@ -862,40 +1007,70 @@
         };
 
         const playFinaleMusic = () => {
-          const ctx = getOrCreateAudioContextSync();
-          if (!ctx) return false;
-
-          if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
-            ctx.resume().catch(() => {});
-          }
+          ensureHtml5AudioAssets();
 
           if (isPlayingFinale) {
+            if (html5MusicEl && html5MusicEl.paused && !isMuted) {
+              html5MusicEl.play().catch(() => {});
+            }
             updateMusicButtonUI();
             return true;
           }
 
           isMuted = false;
-          if (masterGain) masterGain.gain.value = 1;
           isPlayingFinale = true;
-          startLookaheadScheduler(ctx);
           updateMusicButtonUI();
+
+          // Ưu tiên phát bằng thẻ <audio> HTML5 WAV để iPhone Safari nghe rõ ngay cả khi gạt nút Silent Mode
+          if (html5MusicEl) {
+            html5MusicEl.muted = false;
+            html5MusicEl.volume = 1.0;
+            const playPromise = html5MusicEl.play();
+            if (playPromise && typeof playPromise.then === 'function') {
+              playPromise.then(() => {
+                usingHtml5Primary = true;
+              }).catch(() => {
+                // Dự phòng sang Web Audio API nếu trình duyệt chặn thẻ <audio>
+                usingHtml5Primary = false;
+                const ctx = getOrCreateAudioContextSync();
+                if (ctx) {
+                  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+                  if (masterGain) masterGain.gain.value = 1;
+                  startLookaheadScheduler(ctx);
+                }
+              });
+              return true;
+            }
+          }
+
+          const ctx = getOrCreateAudioContextSync();
+          if (ctx) {
+            if (ctx.state !== 'running') ctx.resume().catch(() => {});
+            if (masterGain) masterGain.gain.value = 1;
+            startLookaheadScheduler(ctx);
+          }
           return true;
         };
 
         const toggleMusic = () => {
-          unlock();
-          const ctx = getOrCreateAudioContextSync();
-          if (!ctx) return;
+          ensureHtml5AudioAssets();
 
           if (!isPlayingFinale) {
+            unlock();
             playFinaleMusic();
             showToast('Đang phát nhạc Giáng Sinh 🎵');
             return;
           }
 
           isMuted = !isMuted;
-          if (masterGain) {
-            masterGain.gain.setValueAtTime(isMuted ? 0 : 1, ctx.currentTime);
+          if (html5MusicEl) {
+            html5MusicEl.muted = isMuted;
+            if (!isMuted && html5MusicEl.paused) {
+              html5MusicEl.play().catch(() => {});
+            }
+          }
+          if (masterGain && audioCtx) {
+            masterGain.gain.setValueAtTime(isMuted ? 0 : 1, audioCtx.currentTime);
           }
           updateMusicButtonUI();
           showToast(isMuted ? 'Đã tắt tiếng nhạc' : 'Đã bật lại nhạc Giáng Sinh 🎵');
@@ -2686,7 +2861,6 @@
       // MODULE: SEND WISH (Mapping trực tiếp sang Google Form "Gui Loi Chuc Noel")
       // =========================================================
       const SendWishModule = (() => {
-        const STORAGE_KEY = 'cw_custom_wishes_v1';
         const GOOGLE_FORM_CONFIG = {
           actionUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSdYN_DnAUPHmQImi2hNYZzR7DVnorGO-WGAnLWkXGpOzyS42w/formResponse',
           entries: {
@@ -2780,19 +2954,10 @@
         };
 
         const loadWishes = () => {
-          try {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            customWishes = raw ? JSON.parse(raw) : [];
-          } catch (_) {
-            customWishes = [];
-          }
+          customWishes = [];
         };
 
-        const saveWishes = () => {
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(customWishes));
-          } catch (_) {}
-        };
+        const saveWishes = () => {};
 
         const renderSentList = () => {
           const section = document.getElementById('sent-wishes-section');
@@ -3165,7 +3330,7 @@
             icon: '⛄',
             tag: 'Nhiệm vụ 02 • Say Hello',
             title: 'Chào Người Tuyết',
-            body: '🎅 Ho Ho Ho! Xin chào người bạn đáng yêu! \n\nChúc bạn một mùa Giáng Sinh ngập tràn niềm vui, tiền vào như nước, nhan sắc thăng hạng, tình yêu nở rộ, còn muộn phiền thì tự động né xa 3 mét! \n\nVà như lời ca sĩ Akira Phan từng hát: “Mùa đông không lạnh” – bởi vì dù nhiệt độ có xuống âm bao nhiêu thì chỉ cần có niềm vui, có yêu thương và có một chiếc ví luôn ấm áp là đủ rồi! \n\nChúc bạn một mùa đông ấm áp từ trái tim đến tận… tài khoản ngân hàng nhé! Ho Ho Ho! '
+            body: '🎅 Ho Ho Ho! Xin chào người bạn đáng yêu! \n\nChúc bạn một mùa Giáng Sinh ngập tràn niềm vui, tiền vào như nước, nhan sắc thăng hạng, tình yêu nở rộ, còn muộn phiền thì tự động né xa 3 mét! \n\nVà như lời ca sĩ giấu tên từng nói: “Mùa đông không lạnh” – bởi vì dù nhiệt độ có xuống âm bao nhiêu thì chỉ cần có niềm vui, có yêu thương và có một chiếc ví luôn ấm áp là đủ rồi! \n\nChúc bạn một mùa đông ấm áp từ trái tim đến tận… tài khoản ngân hàng nhé! Ho Ho Ho! '
           }
         };
 
