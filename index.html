@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Christmas Wonderland – Giáng Sinh An Lành, Năm Mới Hạnh Phúc</title>
+  <title>Giáng Sinh An Lành, Năm Mới Hạnh Phúc</title>
 
   <!-- Google Fonts: Playfair Display, Be Vietnam Pro, Dancing Script -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -405,9 +405,11 @@
           <p id="card-modal-subtitle" class="text-[11px] uppercase tracking-[0.22em] text-amber-300/85 font-medium shrink-0">
             Lời Chúc Giáng Sinh
           </p>
-          <h3 id="card-modal-title" class="font-display text-xl sm:text-3xl text-amber-100 mt-1 mb-4 sm:mb-5 shrink-0">
-            Merry Christmas
-          </h3>
+          <div class="mt-2 mb-4 sm:mb-5 shrink-0 flex justify-center">
+            <h3 id="card-modal-title" class="font-display font-bold text-xl sm:text-3xl text-amber-100 px-5 py-1.5 rounded-full bg-amber-400/15 border border-amber-300/45 shadow-[0_0_24px_rgba(251,191,36,0.25)] drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]">
+              Merry Christmas
+            </h3>
+          </div>
 
           <div class="rounded-2xl bg-white/5 border border-amber-200/15 p-4 sm:p-5 mb-5 sm:mb-6 overflow-y-auto overscroll-contain max-h-[45dvh]">
             <p id="card-modal-message" class="text-sm sm:text-base text-blue-50/90 leading-relaxed whitespace-pre-line"></p>
@@ -1929,12 +1931,35 @@
           g.closePath();
           g.fill();
 
-          g.fillStyle = palette.text;
-          g.font = 'bold 28px "Dancing Script", cursive';
+          // Nhãn ruy-băng nổi bật cho dòng chữ "Gửi + Tên" trên thiệp
+          const shortTitle = (cardData.title || 'Merry Christmas').slice(0, 20);
+          g.font = 'bold 21px "Be Vietnam Pro", sans-serif';
+          const textMetrics = g.measureText(shortTitle);
+          const pillW = Math.min(236, Math.max(150, textMetrics.width + 32));
+          const pillH = 36;
+          const pillX = 128 - pillW / 2;
+          const pillY = 205;
+
+          g.save();
+          g.beginPath();
+          if (typeof g.roundRect === 'function') {
+            g.roundRect(pillX, pillY, pillW, pillH, 18);
+          } else {
+            g.rect(pillX, pillY, pillW, pillH);
+          }
+          g.fillStyle = cardData.theme === 'white' ? 'rgba(153, 27, 27, 0.94)' : 'rgba(7, 20, 38, 0.88)';
+          g.fill();
+          g.lineWidth = 2;
+          g.strokeStyle = cardData.theme === 'white' ? '#f59e0b' : '#fde047';
+          g.stroke();
+
+          g.fillStyle = '#fef08a';
           g.textAlign = 'center';
           g.textBaseline = 'middle';
-          const shortTitle = (cardData.title || 'Merry Christmas').slice(0, 18);
-          g.fillText(shortTitle, 128, 224);
+          g.shadowColor = 'rgba(0, 0, 0, 0.75)';
+          g.shadowBlur = 4;
+          g.fillText(shortTitle, 128, pillY + pillH / 2 + 1);
+          g.restore();
 
           const tex = new THREE.CanvasTexture(c);
           tex.needsUpdate = true;
