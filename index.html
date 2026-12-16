@@ -1613,6 +1613,8 @@
 
         let onGiftClickCb = null;
         let onSnowmanClickCb = null;
+        let giftCompleted = false;
+        let snowmanCompleted = false;
 
         // ---- Procedural Textures & Geometries ----
         const createGlowTexture = (innerHex, midHex, outerHex = 'rgba(0,0,0,0)') => {
@@ -3030,6 +3032,11 @@
         };
 
         const setMissionCompletionVisuals = (giftDone, snowmanDone) => {
+          giftCompleted = Boolean(giftDone);
+          snowmanCompleted = Boolean(snowmanDone);
+          if (giftCompleted && hoveredType === 'gift') updateHoverUI(null, 0, 0);
+          if (snowmanCompleted && hoveredType === 'snowman') updateHoverUI(null, 0, 0);
+
           if (giftCheckBadge) {
             if (typeof gsap !== 'undefined') {
               gsap.to(giftCheckBadge.material, { opacity: giftDone ? 1 : 0, duration: 0.45 });
@@ -3234,13 +3241,15 @@
           }
 
           const interactables = [];
-          if (giftClusterGroup) interactables.push(giftClusterGroup);
-          if (snowmanGroup) interactables.push(snowmanGroup);
-          const objHits = raycaster.intersectObjects(interactables, true);
-          for (let i = 0; i < objHits.length; i++) {
-            const t = objHits[i].object.userData.interactType;
-            if (t === 'gift' || t === 'snowman') {
-              return { type: t };
+          if (giftClusterGroup && !giftCompleted) interactables.push(giftClusterGroup);
+          if (snowmanGroup && !snowmanCompleted) interactables.push(snowmanGroup);
+          if (interactables.length > 0) {
+            const objHits = raycaster.intersectObjects(interactables, true);
+            for (let i = 0; i < objHits.length; i++) {
+              const t = objHits[i].object.userData.interactType;
+              if ((t === 'gift' && !giftCompleted) || (t === 'snowman' && !snowmanCompleted)) {
+                return { type: t };
+              }
             }
           }
           return null;
@@ -3298,9 +3307,9 @@
 
             AudioModule.unlock();
 
-            if (hit.type === 'gift' && typeof onGiftClickCb === 'function') {
+            if (hit.type === 'gift' && !giftCompleted && typeof onGiftClickCb === 'function') {
               onGiftClickCb();
-            } else if (hit.type === 'snowman' && typeof onSnowmanClickCb === 'function') {
+            } else if (hit.type === 'snowman' && !snowmanCompleted && typeof onSnowmanClickCb === 'function') {
               onSnowmanClickCb();
             } else if (hit.type === 'card' && hit.cardObj) {
               pausedCardObj = hit.cardObj;
@@ -3431,16 +3440,16 @@
           }
 
           if (giftClusterGroup) {
-            const targetY = hoveredType === 'gift' ? -0.82 : -0.95;
+            const targetY = (!giftCompleted && hoveredType === 'gift') ? -0.82 : -0.95;
             giftClusterGroup.position.y += (targetY - giftClusterGroup.position.y) * 0.12;
-            const targetEmissive = hoveredType === 'gift' ? 0.38 : 0.08;
+            const targetEmissive = (!giftCompleted && hoveredType === 'gift') ? 0.38 : 0.08;
             giftGlowMeshes.forEach((m) => {
               m.emissiveIntensity += (targetEmissive - m.emissiveIntensity) * 0.12;
             });
           }
 
           if (snowmanGroup && snowmanGlowMat) {
-            const targetEmissive = hoveredType === 'snowman' ? 0.35 : 0.06;
+            const targetEmissive = (!snowmanCompleted && hoveredType === 'snowman') ? 0.35 : 0.06;
             snowmanGlowMat.emissiveIntensity += (targetEmissive - snowmanGlowMat.emissiveIntensity) * 0.12;
             snowmanGroup.rotation.z = Math.sin(t * 1.5) * 0.025;
           }
@@ -3994,10 +4003,12 @@
 
           Tree3DModule.init({
             onGiftClick: () => {
+              if (state.gift) return;
               Tree3DModule.animateGiftOpen();
               setTimeout(() => openMissionModal('gift'), 420);
             },
             onSnowmanClick: () => {
+              if (state.snowman) return;
               Tree3DModule.animateSnowmanGreeting();
               setTimeout(() => openMissionModal('snowman'), 520);
             }
