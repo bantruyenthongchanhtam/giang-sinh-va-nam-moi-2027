@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Giáng Sinh An Lành, Năm Mới Hạnh Phúc</title>
+  <title>Năm Mới Hạnh Phúc</title>
 
   <!-- Google Fonts: Playfair Display, Be Vietnam Pro, Dancing Script -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -293,9 +293,9 @@
       </button>
 
       <!-- Music Toggle Button -->
-      <button id="toggle-music-btn" type="button" aria-label="Bật hoặc tắt nhạc Giáng Sinh"
+      <button id="toggle-music-btn" type="button" aria-label="Bật hoặc tắt nhạc"
         class="glass-pill hover:bg-amber-300/20 active:scale-95 text-amber-100 rounded-full min-h-[40px] px-3 sm:px-3.5 py-2 text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer"
-        title="Bật / Tắt nhạc Giáng Sinh">
+        title="Bật / Tắt nhạc">
         <i id="music-icon-on" data-lucide="volume-2" class="hidden w-3.5 h-3.5 text-emerald-300 shrink-0"></i>
         <i id="music-icon-off" data-lucide="volume-x" class="w-3.5 h-3.5 text-amber-300/85 shrink-0"></i>
         <span id="music-toggle-label" class="xs-hide-label">Bật nhạc</span>
@@ -437,7 +437,7 @@
       </button>
 
       <div class="mb-4 sm:mb-5 pr-9">
-        <h2 class="font-display text-xl sm:text-2xl text-amber-200">Gửi Lời Chúc Giáng Sinh</h2>
+        <h2 class="font-display text-xl sm:text-2xl text-amber-200">Gửi Lời Chúc Năm mới</h2>
         <p class="text-xs sm:text-sm text-blue-100/75 mt-1">Viết lời chúc ấm áp để thả thiệp rơi trên bầu trời đêm.</p>
       </div>
 
@@ -455,7 +455,7 @@
             Lời chúc của bạn
           </label>
           <textarea id="wish-message" rows="3" maxlength="320" required
-            placeholder="Nhập lời chúc Giáng Sinh &amp; Năm mới thật ấm áp..."
+            placeholder="Nhập lời chúc..."
             class="w-full rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-white/45 focus:outline-none focus:border-amber-300/70 resize-none"></textarea>
         </div>
 
@@ -1400,7 +1400,7 @@
             cards.push({
               id: `gsheet_${Date.now()}_${i}`,
               title: `Gửi ${recipient}`,
-              subtitle: 'Lời Chúc Giáng Sinh',
+              subtitle: 'Lời Chúc Năm Mới',
               theme: theme,
               message: message,
               recipient: recipient,
@@ -1490,7 +1490,7 @@
           if (!modal || !inner) return;
 
           if (titleEl) titleEl.textContent = cardData.title || 'Merry Christmas';
-          if (subtitleEl) subtitleEl.textContent = cardData.subtitle || 'Lời Chúc Giáng Sinh';
+          if (subtitleEl) subtitleEl.textContent = cardData.subtitle || 'Lời Chúc Năm Mới';
           if (msgEl) msgEl.textContent = cardData.message || '';
 
           const themeBg = {
