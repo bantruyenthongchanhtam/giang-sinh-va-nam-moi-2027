@@ -28,7 +28,7 @@
       --warm-light: #FFE9A8;
     }
 
-    * {
+- {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
@@ -302,8 +302,8 @@
       </button>
     </div>
 
-    <!-- Right: Send Wish Button (visible only after 2/2 unlocked) -->
-    <div id="send-wish-container" class="hidden pointer-events-auto shrink-0">
+    <!-- Right: Send Wish Button & Wish List Button (visible only after 2/2 unlocked) -->
+    <div id="send-wish-container" class="hidden pointer-events-auto shrink-0 flex flex-col items-end gap-2">
       <button id="open-send-wish-btn" type="button"
         class="wish-cta-btn hover:brightness-110 active:scale-95 rounded-full min-h-[42px] sm:min-h-[44px] px-3.5 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 transition cursor-pointer whitespace-nowrap">
         <span class="relative flex h-2 w-2 sm:h-2.5 sm:w-2.5 shrink-0">
@@ -313,6 +313,13 @@
         <i data-lucide="mail-plus" class="w-4 h-4 text-[#071426] stroke-[2.4] shrink-0"></i>
         <span>Gửi lời chúc</span>
         <i data-lucide="sparkles" class="hidden xs:inline-block sm:inline-block w-3.5 h-3.5 text-red-700 shrink-0"></i>
+      </button>
+
+      <!-- Danh sách lời chúc Button -->
+      <button id="open-wish-list-btn" type="button"
+        class="glass-pill hover:bg-amber-300/20 active:scale-95 text-amber-100 rounded-full min-h-[38px] sm:min-h-[40px] px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium flex items-center gap-1.5 sm:gap-2 transition cursor-pointer whitespace-nowrap">
+        <i data-lucide="scroll-text" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 shrink-0"></i>
+        <span>Danh sách lời chúc</span>
       </button>
     </div>
   </div>
@@ -493,6 +500,36 @@
       <div id="sent-wishes-section" class="hidden mt-6 pt-5 border-t border-white/10">
         <h3 class="text-xs uppercase tracking-wider text-amber-200/80 mb-3">Lời chúc bạn đã gửi</h3>
         <div id="sent-wishes-list" class="space-y-2 max-h-40 overflow-y-auto pr-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: DANH SÁCH LỜI CHÚC
+       ========================================================= -->
+  <div id="wish-list-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3.5 sm:p-4 bg-black/75 backdrop-blur-md">
+    <div class="relative w-full max-w-lg rounded-3xl bg-[#0b1c36]/95 border border-amber-300/35 shadow-2xl p-5 sm:p-7 text-white max-h-[88dvh] flex flex-col">
+      <button id="close-wish-list-btn" type="button" aria-label="Đóng danh sách lời chúc"
+        class="absolute top-3.5 right-3.5 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center transition cursor-pointer">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+
+      <div class="mb-4 pr-9 shrink-0">
+        <h2 class="font-display text-xl sm:text-2xl text-amber-200 flex items-center gap-2">
+          <i data-lucide="scroll-text" class="w-5 h-5 text-amber-300 shrink-0"></i>
+          <span>Danh sách lời chúc</span>
+        </h2>
+        <p id="wish-list-count" class="text-xs sm:text-sm text-blue-100/75 mt-1">Tổng hợp những lời chúc ấm áp trên bầu trời đêm.</p>
+      </div>
+
+      <div id="all-wishes-container" class="space-y-2.5 overflow-y-auto overscroll-contain pr-1 flex-1 min-h-[120px] max-h-[55dvh]">
+      </div>
+
+      <div class="pt-4 shrink-0">
+        <button id="close-wish-list-secondary-btn" type="button"
+          class="w-full min-h-[44px] py-2.5 px-6 rounded-xl bg-white/10 hover:bg-white/20 active:scale-[0.98] text-white text-sm font-medium transition cursor-pointer">
+          Đóng
+        </button>
       </div>
     </div>
   </div>
@@ -1064,7 +1101,7 @@
             masterGain.gain.setValueAtTime(isMuted ? 0 : 1, audioCtx.currentTime);
           }
           updateMusicButtonUI();
-          showToast(isMuted ? 'Đã tắt tiếng nhạc' : 'Đã bật lại nhạc Giáng Sinh 🎵');
+          showToast(isMuted ? 'Đã tắt tiếng nhạc' : 'Đã bật lại nhạc 🎵');
         };
 
         return { unlock, playSparkle, playSnowmanBell, playFinaleMusic, stopMusic, toggleMusic };
@@ -3002,7 +3039,7 @@
             }
 
             // Tăng số lượng thiệp/bao lì xì rơi đồng thời trên bầu trời
-            const targetCount = IS_MOBILE ? 18 : 26;
+            const targetCount = cards.length;
             for (let i = 0; i < targetCount; i++) {
               const cardData = cards[i % cards.length];
               createFallingCardMesh(cardData, false);
@@ -3742,7 +3779,7 @@
               closeModal();
               GreetingCardsModule.openCard({
                 title: `Gửi ${wish.recipient}`,
-                subtitle: 'Lời Chúc Giáng Sinh',
+                subtitle: 'Lời Chúc Năm Mới',
                 theme: wish.theme,
                 message: wish.message
               });
@@ -3765,6 +3802,8 @@
           modal.classList.add('hidden');
           modal.classList.remove('flex');
         };
+
+        const getCustomWishes = () => customWishes;
 
         const init = () => {
           loadWishes();
@@ -3848,7 +3887,140 @@
           }
         };
 
-        return { init };
+        return { init, getCustomWishes };
+      })();
+
+      // =========================================================
+      // MODULE: WISH LIST DIALOG (Mới thêm)
+      // =========================================================
+      const WishListModule = (() => {
+        const themeBadgeColors = {
+          red: 'bg-[#b82025] text-white',
+          green: 'bg-[#115e46] text-white',
+          gold: 'bg-[#b88928] text-white',
+          white: 'bg-[#eef4fb] text-[#12263f]'
+        };
+
+        const renderWishList = () => {
+          const container = document.getElementById('all-wishes-container');
+          const countEl = document.getElementById('wish-list-count');
+          if (!container) return;
+
+          const sheetCards = (GoogleSheetsModule && typeof GoogleSheetsModule.getCards === 'function')
+            ? GoogleSheetsModule.getCards()
+            : [];
+          const customWishes = (SendWishModule && typeof SendWishModule.getCustomWishes === 'function')
+            ? SendWishModule.getCustomWishes().map((w) => ({
+                id: w.id,
+                title: `Gửi ${w.recipient}`,
+                subtitle: 'Lời Chúc Năm Mới',
+                theme: w.theme || 'red',
+                message: w.message,
+                recipient: w.recipient,
+                timestamp: 'Vừa gửi'
+              }))
+            : [];
+
+          const allWishes = [...customWishes.slice().reverse(), ...sheetCards];
+
+          if (countEl) {
+            countEl.textContent = allWishes.length > 0
+              ? `Hiện có ${allWishes.length} lời chúc ấm áp trên bầu trời đêm.`
+              : 'Chưa có lời chúc nào được tải.';
+          }
+
+          container.innerHTML = '';
+
+          if (allWishes.length === 0) {
+            const emptyDiv = document.createElement('div');
+            emptyDiv.className = 'rounded-2xl bg-white/5 border border-white/10 p-6 text-center text-sm text-blue-100/70';
+            emptyDiv.textContent = 'Hiện chưa có lời chúc nào. Hãy là người đầu tiên gửi lời chúc nhé!';
+            container.appendChild(emptyDiv);
+            return;
+          }
+
+          allWishes.forEach((wish) => {
+            const itemBtn = document.createElement('button');
+            itemBtn.type = 'button';
+            itemBtn.className = 'w-full text-left rounded-2xl bg-white/5 hover:bg-white/10 border border-amber-200/15 hover:border-amber-300/40 p-3.5 sm:p-4 transition active:scale-[0.99] cursor-pointer';
+
+            const header = document.createElement('div');
+            header.className = 'flex items-center justify-between gap-2 mb-1.5';
+
+            const titleWrap = document.createElement('div');
+            titleWrap.className = 'flex items-center gap-2 min-w-0';
+
+            const badge = document.createElement('span');
+            badge.className = `w-2.5 h-2.5 rounded-full shrink-0 ${themeBadgeColors[wish.theme] || themeBadgeColors.red}`;
+
+            const title = document.createElement('span');
+            title.className = 'font-semibold text-sm text-amber-200 truncate';
+            title.textContent = wish.title || `Gửi ${wish.recipient || 'Bạn'}`;
+
+            titleWrap.appendChild(badge);
+            titleWrap.appendChild(title);
+            header.appendChild(titleWrap);
+
+            if (wish.timestamp) {
+              const timeEl = document.createElement('span');
+              timeEl.className = 'text-[10px] text-blue-200/60 shrink-0';
+              timeEl.textContent = wish.timestamp;
+              header.appendChild(timeEl);
+            }
+
+            const msg = document.createElement('p');
+            msg.className = 'text-xs sm:text-sm text-blue-50/85 leading-relaxed whitespace-pre-line';
+            msg.textContent = wish.message || '';
+
+            itemBtn.appendChild(header);
+            itemBtn.appendChild(msg);
+
+            itemBtn.addEventListener('click', () => {
+              closeModal();
+              GreetingCardsModule.openCard(wish);
+            });
+
+            container.appendChild(itemBtn);
+          });
+        };
+
+        const openModal = async () => {
+          const modal = document.getElementById('wish-list-modal');
+          if (!modal) return;
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+          renderWishList();
+
+          if (GoogleSheetsModule && typeof GoogleSheetsModule.getCards === 'function' && GoogleSheetsModule.getCards().length === 0) {
+            await GoogleSheetsModule.fetchCards();
+            renderWishList();
+          }
+        };
+
+        const closeModal = () => {
+          const modal = document.getElementById('wish-list-modal');
+          if (!modal) return;
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        };
+
+        const init = () => {
+          const openBtn = document.getElementById('open-wish-list-btn');
+          const closeBtn = document.getElementById('close-wish-list-btn');
+          const closeSecondaryBtn = document.getElementById('close-wish-list-secondary-btn');
+          const modal = document.getElementById('wish-list-modal');
+
+          if (openBtn) openBtn.addEventListener('click', openModal);
+          if (closeBtn) closeBtn.addEventListener('click', closeModal);
+          if (closeSecondaryBtn) closeSecondaryBtn.addEventListener('click', closeModal);
+          if (modal) {
+            modal.addEventListener('click', (e) => {
+              if (e.target === modal) closeModal();
+            });
+          }
+        };
+
+        return { init, openModal, closeModal, renderWishList };
       })();
 
       // =========================================================
@@ -3909,8 +4081,8 @@
           } else {
             if (labelEl) labelEl.textContent = 'Cây thông đã bừng sáng!';
             if (bottomHint) bottomHint.textContent = IS_MOBILE
-              ? 'Chạm vào thiệp đang rơi để đọc lời chúc Giáng Sinh'
-              : 'Chạm vào những tấm thiệp đang rơi để mở lời chúc Giáng Sinh';
+              ? 'Chạm vào thiệp đang rơi để đọc lời chúc'
+              : 'Chạm vào những tấm thiệp đang rơi để mở lời chúc';
           }
 
           if (replayBtn) {
@@ -4008,7 +4180,7 @@
           AudioModule.playSparkle();
 
           if (justUnlockedAll) {
-            showToast('Hoàn thành 2/2 nhiệm vụ! Khoảnh khắc Giáng Sinh diệu kỳ đang bắt đầu...');
+            showToast('Hoàn thành 2/2 nhiệm vụ! Khoảnh khắc Năm Mới diệu kỳ đang bắt đầu...');
             Tree3DModule.playGrandFinaleSequence();
           } else {
             const nextHint = state.gift
@@ -4040,6 +4212,7 @@
           });
 
           SendWishModule.init();
+          WishListModule.init();
 
           const closeMissionBtn = document.getElementById('close-mission-modal-btn');
           const completeMissionBtn = document.getElementById('mission-complete-btn');
